@@ -95,122 +95,90 @@ in one sentence, at the top of your report.
 
 ### Step 3 — Validate every input
 
-- Validate at the boundary, before any business logic runs. A
-  handler that trusts its input will eventually be given bad input.
-- Check type, presence, range, length, and format. A quantity must
-  be a whole number in range; an email must look like an email; an
-  ID must exist.
-- Reject unknown fields or ignore them deliberately — decide, and
-  say which. Silently accepting a field the caller thinks matters
-  is a bug.
-- Never trust a value the client can set when the server can compute
-  it: prices, totals, roles, discounts, and ownership all come from
-  the server's own data, never from the request body.
-- Return one clear error per bad field, naming the field and saying
-  what is wrong. Do not return a stack trace or an internal message.
-- Watch for type traps in the language in use. In Python, `True` is
-  an `int`, so a check for "is an integer" accepts `True` as a
-  quantity unless you exclude booleans explicitly.
+Validate at the boundary, before any business logic runs: check
+type, presence, range, length, and format, return one clear error
+per bad field naming the field and what is wrong, and never trust a
+value the client can set when the server can compute it (prices,
+totals, roles, discounts, ownership). Decide up front whether
+unknown fields are rejected or deliberately ignored, and watch for
+type traps in the language in use — in Python, `True` is an `int`,
+so a check for "is an integer" accepts `True` as a quantity unless
+booleans are excluded explicitly.
+
+Detail: [Input validation reference](references/input-validation.md) — the full rules: what to check, unknown fields, server-computed values, error wording, and the Python boolean trap.
 
 ### Step 4 — Authenticate, then authorise
 
-- Every route is either public on purpose or requires a logged-in
-  user. A route with no check is a finding, not a default.
-- Authentication first: confirm who the caller is. Authorization
-  second: confirm that caller may do this action on this resource.
-- Check authorization on the server, on every path that reaches the
-  action — including the path a direct API call takes, not only the
-  path the interface takes.
-- Authorise the specific resource, not only the login. A logged-in
-  user asking for another user's record by ID must be refused.
-- A caller must never be able to set their own role, permission, or
-  another user's data through a request field.
-- In a multi-tenant system, every query and every write is scoped to
-  the current tenant. A query that fetches by ID alone can leak one
-  tenant's data to another.
-- For a deeper check, use
-  [the security-audit skill](../security-audit/SKILL.md) and
-  [the code-review skill](../code-review/SKILL.md).
+Every route is either public on purpose or requires a logged-in
+user. Authenticate first (who the caller is), authorise second
+(whether that caller may do this action on this specific
+resource) — on the server, on every path that reaches the action,
+including the direct API path. A caller must never be able to set
+their own role or another user's data through a request field, and
+in a multi-tenant system every query and write is scoped to the
+current tenant.
+
+Detail: [Authentication and authorization reference](references/authentication-authorization.md) — the full rules: public-or-logged-in, per-resource checks, roles, and multi-tenant scoping.
 
 ### Step 5 — Handle errors without leaking internals
 
-- A handler never crashes on bad input. Bad input gets a 400 with a
-  field error; a missing record gets a 404; a forbidden action gets
-  a 403; a server failure gets a 500 with a generic message.
-- Error responses have one shape across the whole API, so callers can
-  rely on it. Do not invent a new error shape per endpoint.
-- Log the full error on the server, with a request ID, and return
-  only the safe part to the caller. Stack traces, SQL, file paths,
-  and internal names never leave the server.
-- Distinguish errors the caller can fix (bad input, missing record)
-  from errors only the operator can fix (database down, dependency
-  down). The response and the log should make clear which one it is.
-- A failed write leaves nothing half-written. Use a transaction
-  where two or more writes must succeed together, and roll back on
-  failure.
+A handler never crashes on bad input: bad input gets a 400 with a
+field error, a missing record a 404, a forbidden action a 403, and
+a server failure a 500 with a generic message. Error responses
+have one shape across the whole API; the full error is logged on
+the server with a request ID and only the safe part is returned.
+A failed write leaves nothing half-written — use a transaction
+where two or more writes must succeed together.
+
+Detail: [Error handling reference](references/error-handling.md) — the full rules: status codes, one error shape, logging versus returning, and transactions.
 
 ### Step 6 — Talk to the database safely
 
-- Parameterise every query. User input is never joined into a query
-  string. Use the framework's query builder or placeholders.
-- Fetch only what you need: select the columns the caller needs, and
-  page lists instead of returning whole tables.
-- Watch for a query inside a loop (the N+1 problem). Fetch the
-  related rows in one query and look them up in memory.
-- Put an index on columns used to filter, join, or sort on a table
-  that grows. A missing index is a slowdown that arrives quietly.
-- Keep migrations reversible and non-destructive where possible.
-  Dropping a column or changing a type can destroy data or fail
-  partway through; say what the migration does to existing rows.
-- Never put a secret, a password, or a key in a migration, a seed
-  file, or a test fixture that ships in the repo.
+Parameterise every query — user input is never joined into a query
+string — fetch only the columns the caller needs, page lists
+instead of returning whole tables, and watch for a query inside a
+loop (the N+1 problem). Index columns used to filter, join, or
+sort on a growing table, keep migrations reversible and
+non-destructive where possible, and never put a secret in a
+migration, seed file, or test fixture.
+
+Detail: [Database safety reference](references/database-safety.md) — the full rules: parameterised queries, paging, N+1, indexes, migrations, and secrets.
 
 ### Step 7 — Cache deliberately, invalidate explicitly
 
-- Cache only what is expensive to compute and safe to reuse. A cache
-  entry needs a key, a value, and an expiry — a cache with no expiry
-  is a stale value waiting to happen.
-- The cache key must include everything the result depends on: the
-  user, the tenant, the filters, the language. A key that collides
-  between different inputs serves one user another user's data.
-- Decide what happens when the underlying data changes: invalidate
-  the entry, or accept a stated staleness window. Write the decision
-  down next to the cache, not only in your head.
-- Never cache a response that contains one user's private data under
-  a key another user can reach.
-- A cache is an optimisation, not a source of truth. If the cache is
-  empty or down, the code must still work by reading the real data.
+Cache only what is expensive to compute and safe to reuse, with a
+key, a value, and an expiry. The key must include everything the
+result depends on (user, tenant, filters, language), and the
+decision for when the data changes — invalidate, or accept a
+stated staleness window — is written down next to the cache.
+Never cache one user's private data under a key another user can
+reach, and if the cache is empty or down the code must still work
+from the real data.
+
+Detail: [Caching reference](references/caching.md) — the full rules: what to cache, key design, invalidation, and treating the cache as an optimisation, not a source of truth.
 
 ### Step 8 — Background jobs and reliability
 
-- Slow or unreliable work goes in a background job, not in the
-  request: sending email, calling another service, generating a
-  file, or processing a large import.
-- A job must be safe to run twice. If it is retried after a crash,
-  it must not charge twice, send twice, or create a duplicate.
-- A job records what it did and what failed, with enough detail to
-  retry or investigate. A silent failure is a lost job.
-- Retries use a limit and a delay that grows (backoff), not an
-  endless loop. A retry storm can take down the service it is trying
-  to help.
-- Timeouts belong on every call to another service. A call with no
-  timeout can hang a worker forever.
-- When a dependency is down, fail fast and say so, instead of
-  waiting for a caller who has already left.
+Slow or unreliable work — sending email, calling another service,
+generating a file, processing a large import — goes in a
+background job, not in the request. A job must be safe to run
+twice, record what it did and what failed, retry with a limit and
+a growing delay (backoff), and time out every call to another
+service. When a dependency is down, fail fast and say so.
+
+Detail: [Background jobs reference](references/background-jobs.md) — the full rules: idempotency, logging, retries with backoff, timeouts, and failing fast.
 
 ### Step 9 — Log and observe
 
-- Log what happened, not what you think happened: the request ID,
-  the user or tenant, the action, the result, and how long it took.
-- Log at the right level: errors for failures, warnings for
-  degraded behaviour, info for normal operations worth tracing.
-  Debug logs are for development, not for production noise.
-- Never log a secret, a password, a token, or full personal data.
-  Redact before logging, not after.
-- Errors are countable. If an operator cannot count how often an
-  endpoint fails, the logging is incomplete.
-- Keep logs structured (one event, one line, named fields) where the
-  project already does so, so they can be searched and counted.
+Log what happened, not what you think happened: request ID, user
+or tenant, action, result, and how long it took, at the right
+level (errors for failures, warnings for degraded behaviour, info
+for normal operations worth tracing). Never log a secret, token,
+or full personal data — redact before logging — and keep logs
+structured where the project already does so, so errors are
+countable.
+
+Detail: [Logging reference](references/logging.md) — the full rules: what to log, levels, redaction, and structured, countable errors.
 
 ### Step 10 — Verify before reporting
 
@@ -263,99 +231,14 @@ The task: an endpoint that creates an order for a small shop. It must
 validate the request, refuse bad input with a clear error, never trust
 a price the caller sends, and never crash on a malformed body.
 
-The handler, `backend_handler.py` (standard library only):
-
-```python
-"""A small validated request handler: create an order.
-
-Pure standard library, so it runs anywhere. The handler validates the
-payload, returns a structured error instead of raising on bad input,
-and never trusts the caller-supplied price: it looks the price up
-from the catalogue.
-"""
-
-CATALOGUE = {"tea": 120, "coffee": 180, "cake": 350}
-
-
-class ValidationError(Exception):
-    def __init__(self, field, message):
-        super().__init__(message)
-        self.field = field
-        self.message = message
-
-
-def validate_order(payload):
-    if not isinstance(payload, dict):
-        raise ValidationError("payload", "request body must be an object")
-    item = payload.get("item")
-    if not isinstance(item, str) or not item.strip():
-        raise ValidationError("item", "item is required and must be text")
-    if item not in CATALOGUE:
-        raise ValidationError("item", f"unknown item: {item!r}")
-    quantity = payload.get("quantity")
-    if not isinstance(quantity, int) or isinstance(quantity, bool):
-        raise ValidationError("quantity", "quantity must be a whole number")
-    if quantity < 1 or quantity > 20:
-        raise ValidationError("quantity", "quantity must be between 1 and 20")
-    return item, quantity
-
-
-def handle_create_order(payload):
-    """Return (status_code, body). Never raises on bad input."""
-    try:
-        item, quantity = validate_order(payload)
-    except ValidationError as err:
-        return 400, {"error": {"field": err.field, "message": err.message}}
-    total = CATALOGUE[item] * quantity
-    return 201, {"item": item, "quantity": quantity, "total_pkr": total}
-```
-
-The tests, `test_backend_handler.py`:
-
-```python
-"""Tests for the order handler in backend_handler.py."""
-
-from backend_handler import handle_create_order
-
-
-def test_valid_order_returns_201_with_server_price():
-    status, body = handle_create_order({"item": "tea", "quantity": 3})
-    assert status == 201
-    assert body == {"item": "tea", "quantity": 3, "total_pkr": 360}
-
-
-def test_caller_supplied_price_is_ignored():
-    # A caller who sends a price of 1 must still be charged the real price.
-    status, body = handle_create_order(
-        {"item": "coffee", "quantity": 2, "total_pkr": 1})
-    assert status == 201
-    assert body["total_pkr"] == 360
-
-
-def test_unknown_item_returns_400_with_field():
-    status, body = handle_create_order({"item": "pizza", "quantity": 1})
-    assert status == 400
-    assert body["error"]["field"] == "item"
-
-
-def test_zero_quantity_returns_400():
-    status, body = handle_create_order({"item": "cake", "quantity": 0})
-    assert status == 400
-    assert body["error"]["field"] == "quantity"
-
-
-def test_non_object_body_returns_400_not_a_crash():
-    status, body = handle_create_order(["tea", 2])
-    assert status == 400
-    assert body["error"]["field"] == "payload"
-
-
-def test_bool_quantity_is_rejected():
-    # True is an int subclass in Python; it must not pass as a quantity.
-    status, body = handle_create_order({"item": "tea", "quantity": True})
-    assert status == 400
-    assert body["error"]["field"] == "quantity"
-```
+The full handler and its tests live in
+[examples/](examples/README.md): `backend_handler.py` (standard
+library only) and `test_backend_handler.py`. The key lines:
+`validate_order` checks the payload is an object, the item is known,
+and the quantity is a whole number between 1 and 20 — excluding
+`True`, which is an `int` in Python — and `handle_create_order`
+returns a status and a body instead of raising, looking the price up
+from the catalogue instead of trusting the caller-sent price.
 
 Running the tests gives this real output:
 
@@ -368,8 +251,7 @@ $ ~/workspace/30-day-plan/namaz-times-flask/.venv/bin/python -m pytest test_back
 What the example shows: validation at the boundary, one error shape
 for every bad input, the price computed on the server (a caller-sent
 `total_pkr` of 1 is ignored and the real 360 is charged), and the
-`bool` trap handled — `True` is an `int` in Python, so the check
-excludes it explicitly. The handler returns a status and a body
+`bool` trap handled. The handler returns a status and a body
 instead of raising, so a bad request is a 400, never a crash.
 
 ## Checklist
