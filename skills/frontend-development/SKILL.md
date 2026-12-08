@@ -129,77 +129,49 @@ in one sentence, at the top of your report.
 
 ### Step 5 — Make it accessible
 
-Accessibility is not an extra. A page that cannot be used with a
-keyboard or a screen reader is unfinished.
+Accessibility is not an extra: a page that cannot be used with a
+keyboard or a screen reader is unfinished. In short: semantic HTML
+first (`button` for actions, `label` for every input, one `h1`,
+landmarks); errors linked with `aria-describedby` and announced
+with `role="alert"`; status updates in an `aria-live="polite"`
+region; everything keyboard-reachable with a visible focus
+indicator; colour never the only signal; contrast checked, not
+guessed; and a real automated check plus a manual tab-through.
 
-- Semantic HTML first: `button` for actions, `a` for navigation,
-  `label` for every input, `h1` once per page with headings in order,
-  `main`, `nav`, and `footer` landmarks.
-- Every input has a visible label linked with `for` and `id`, and an
-  error message linked with `aria-describedby` when there is an error.
-- Errors are announced: an error region uses `role="alert"`, and
-  status updates use `aria-live="polite"`.
-- Everything reachable by mouse is reachable by keyboard, in a
-  sensible order, with a visible focus indicator. Never remove the
-  focus outline without replacing it with something equally visible.
-- Colour is never the only way information is shown. An error needs
-  text, not only red. A required field needs a label, not only a
-  coloured asterisk.
-- Contrast meets the project's standard (the usual bar is 4.5 to 1
-  for normal text). Check it; do not guess it.
-- Verify with a real check: run an automated accessibility check and
-  tab through the page yourself. An automated check catches missing
-  labels; it does not catch a confusing order or a misleading label.
+Detail: [Accessibility reference](references/accessibility.md) — the full checklist: semantic HTML, labels and error links, keyboard access, colour and contrast, and how to verify.
 
 ### Step 6 — Handle forms, loading, and errors
 
-- Validate on the client for fast feedback and on the server for
-  truth. Client-side validation is a convenience, never the security
-  boundary.
-- Show errors next to the field they belong to, in plain words that
-  say what is wrong and how to fix it. "Enter a valid email address"
-  is useful; "Invalid input" is not.
-- Keep the user's input when a submission fails. Never clear a form
-  because the server rejected it.
-- Disable the submit button while a request is in flight, or ignore
-  the second click, so a double click does not submit twice.
-- Every screen that waits for data has three states: loading,
-  loaded, and failed. A blank screen is not a loading state. A
-  failed load says what happened and offers a way to retry.
-- An empty list says the list is empty and what to do next, instead
-  of showing a blank page.
+Validate on the client for fast feedback and on the server for
+truth — client-side validation is a convenience, never the security
+boundary. In short: errors sit next to their field in plain words,
+user input is kept when a submission fails, the submit button is
+disabled (or the second click ignored) while a request is in
+flight, and every waiting screen has loading, loaded, and failed
+states plus an empty state that says what to do next.
+
+Detail: [Forms, loading, and errors reference](references/forms-loading-errors.md) — the full rules for validation, error wording, double submission, and loading, empty, and error states.
 
 ### Step 7 — Keep it fast
 
-- Render only what changed. Do not re-render a whole list when one
-  row changes.
-- Do not ship code the page never runs. Split large bundles so a page
-  loads only what it needs.
-- Images are sized to how they are shown, not larger, and lazy-loaded
-  when they sit below the fold.
-- Avoid work on every keystroke or scroll event: wait until the user
-  pauses (debounce) or limit how often the handler runs (throttle).
-- Measure before optimising. A page that feels slow needs a measured
-  cause — a large bundle, a slow request, or a heavy render — not a
-  guess. Report the measurement, not the feeling.
+Render only what changed, ship only the code the page runs, size
+images to how they are shown and lazy-load below-the-fold ones, and
+wait for a pause (debounce) or limit the rate (throttle) on
+keystroke and scroll handlers. Measure before optimising, and
+report the measurement, not the feeling.
+
+Detail: [Performance reference](references/performance.md) — the full rules for rendering, bundles, images, debouncing and throttling, and measuring first.
 
 ### Step 8 — Frontend security
 
-- Never trust the client. Anything the browser sends can be changed
-  by the caller, so the server must validate and authorise every
-  request.
-- Escape user content when it is rendered. Do not insert untrusted
-  text as HTML. If the framework escapes by default, do not switch
-  escaping off without a reason you can state.
-- Do not put secrets, API keys, or passwords in frontend code, in
-  bundled files, or in the page. Anything shipped to the browser is
-  public.
-- Links to other sites open with `rel="noopener"` when they use
-  `target="_blank"`.
-- Forms that change data use the method the server expects (usually
-  POST), and respect whatever CSRF protection the project uses.
-- For a deeper check, use
-  [the security-audit skill](../security-audit/SKILL.md).
+Never trust the client: anything the browser sends can be changed,
+so the server must validate and authorise every request. In short:
+escape user content instead of inserting it as HTML, keep secrets
+out of frontend code and bundled files, use `rel="noopener"` on
+`target="_blank"` links, and respect the project's CSRF protection
+on forms that change data.
+
+Detail: [Frontend security reference](references/frontend-security.md) — the full rules for escaping, secrets, links, and forms, with a pointer to the security-audit skill for a deeper check.
 
 ### Step 9 — Verify before reporting
 
@@ -254,131 +226,19 @@ The task: a sign-in form with two fields, email and password, that a
 keyboard user and a screen reader user can both use, with errors
 announced when they happen.
 
-The form, `signin.html`:
+The full example lives in [examples/](examples/README.md):
+`signin.html` (the form), `signin.js` (the submit behaviour),
+`check_form.py` (a standard-library check of the form's structure),
+and `check_signin.js` (a Node check that also drives the submit flow
+with a small DOM stub). The key lines: each `label` is linked to its
+input with `for` and `id`, each input points at its error element
+with `aria-describedby`, errors use `role="alert"`, form status is
+reported in an `aria-live="polite"` region, and the submit script
+disables the button and changes its text to "Signing in…" while the
+request is in flight, showing errors inline instead of with
+`alert()`.
 
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Sign in</title>
-</head>
-<body>
-  <main>
-    <h1>Sign in</h1>
-    <form id="signin-form" action="/signin" method="post" novalidate>
-      <div>
-        <label for="email">Email address</label>
-        <input id="email" name="email" type="email" autocomplete="email"
-               required aria-describedby="email-error">
-        <p id="email-error" class="error" role="alert" hidden></p>
-      </div>
-      <div>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password"
-               autocomplete="current-password" required
-               aria-describedby="password-error">
-        <p id="password-error" class="error" role="alert" hidden></p>
-      </div>
-      <p id="form-status" aria-live="polite"></p>
-      <button type="submit" id="submit-btn">Sign in</button>
-    </form>
-  </main>
-</body>
-</html>
-```
-
-The check script, `check_form.py`, parses the page with the standard
-library and asserts the accessibility and structure properties the
-form claims:
-
-```python
-"""Check the sign-in form for the accessibility and structure
-properties the frontend skill's worked example claims."""
-
-import sys
-from html.parser import HTMLParser
-
-CHECKS = []
-
-
-def check(name, ok):
-    CHECKS.append((name, ok))
-    print(f"{'PASS' if ok else 'FAIL'}  {name}")
-
-
-class FormParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.labels = {}       # for -> label text
-        self.inputs = []       # dicts of input attrs
-        self.errors = []       # error elements
-        self.status = None
-        self.buttons = []
-        self.in_main = False
-        self.saw_main = False
-        self.in_h1 = False
-        self.h1_text = ""
-        self.form_attrs = {}
-
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        if tag == "main":
-            self.in_main = True
-            self.saw_main = True
-        if tag == "h1":
-            self.in_h1 = True
-        if tag == "form":
-            self.form_attrs = a
-        if tag == "label" and "for" in a:
-            self.labels[a["for"]] = True
-        if tag == "input":
-            self.inputs.append(a)
-        if tag in ("p", "div") and a.get("role") == "alert":
-            self.errors.append(a)
-        if tag == "p" and a.get("aria-live") == "polite":
-            self.status = a
-        if tag == "button":
-            self.buttons.append(a)
-
-    def handle_data(self, data):
-        if self.in_h1:
-            self.h1_text += data.strip()
-
-    def handle_endtag(self, tag):
-        if tag == "main":
-            self.in_main = False
-        if tag == "h1":
-            self.in_h1 = False
-
-
-with open("/tmp/frontend_form.html", encoding="utf-8") as f:
-    parser = FormParser()
-    parser.feed(f.read())
-
-check("page has a main landmark", parser.saw_main)
-check("page has exactly one h1", parser.h1_text == "Sign in")
-check("form uses method post", parser.form_attrs.get("method") == "post")
-check("every input has a matching label",
-      all(i.get("id") in parser.labels for i in parser.inputs))
-check("every input has an autocomplete value",
-      all("autocomplete" in i for i in parser.inputs))
-check("every input points at an error element",
-      all(i.get("aria-describedby") in
-          {e.get("id") for e in parser.errors} for i in parser.inputs))
-check("error elements use role=alert",
-      len(parser.errors) == 2 and
-      all(e.get("role") == "alert" for e in parser.errors))
-check("a polite live region reports form status", parser.status is not None)
-check("submit button has type=submit",
-      any(b.get("type") == "submit" for b in parser.buttons))
-
-passed = sum(1 for _, ok in CHECKS if ok)
-print(f"checks passed: {passed}/{len(CHECKS)}")
-sys.exit(0 if passed == len(CHECKS) else 1)
-```
-
-Running the check against the form above gives this real output:
+Running the checks gives this real output:
 
 ```text
 $ python3 check_form.py
@@ -392,15 +252,32 @@ PASS  error elements use role=alert
 PASS  a polite live region reports form status
 PASS  submit button has type=submit
 checks passed: 9/9
+$ /usr/bin/node check_signin.js
+PASS  every input has a matching label
+PASS  error elements use role=alert
+PASS  a polite live region reports form status
+PASS  the form loads signin.js
+PASS  the submit script never uses alert()
+PASS  the submit script disables the button during the request
+PASS  the submit script changes the button text during the request
+PASS  the submit script shows errors inline
+PASS  valid submit disables the button and changes its text during the request
+PASS  successful submit sets a status message and restores the button
+PASS  invalid submit shows an inline error and never sends the request
+PASS  invalid submit leaves the button enabled
+PASS  failed submit disables the button during the request
+PASS  failed submit shows an inline error and restores the button
+checks passed: 14/14
 ```
 
 What the example shows: labels linked to inputs, errors linked with
 `aria-describedby` and announced with `role="alert"`, a polite live
-region for status, autocomplete values so the browser can help, and a
-submit button with an explicit type. The check script is a stand-in
-for a real automated accessibility check: it proves the structure is
-present, but it does not prove a screen reader announces it well —
-that still needs a manual pass with a keyboard and a screen reader.
+region for status, autocomplete values so the browser can help, and
+a submit button with an explicit type, disabled while the request
+runs. The checks prove the structure is present and the submit
+behaviour runs, but they do not prove a screen reader announces it
+well — that still needs a manual pass with a keyboard and a screen
+reader.
 
 ## Checklist
 
