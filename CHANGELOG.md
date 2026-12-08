@@ -1,0 +1,122 @@
+# Changelog
+
+All notable changes to this collection are recorded here. Version
+numbers follow semantic versioning: a major version for breaking
+changes to a skill's workflow or output format, a minor version for
+new skills or new guidance, a patch version for fixes and wording
+improvements.
+
+## 1.0.0 — 8 December 2026
+
+The first full release: 14 skills, documentation, a validator, and a
+behavioural evaluation with real measured results.
+
+### Improved skills
+
+- **code-review** — expanded with authentication and authorization
+  checks (public vs protected routes, roles, privilege escalation,
+  tenant isolation, resource-level authorization), language-specific
+  security checks, database and migration review, concurrency and
+  performance checks, and API compatibility checks. Testing evidence
+  is now labelled by how it was found (executed tests, static
+  inspection, or risk needing verification). The severity scale
+  changed from Blocker / Major / Minor / Nit to Critical / High /
+  Medium / Low, with the finding format Severity, Location, Problem,
+  Evidence, Impact, Recommendation. New worked example: an N+1 query.
+- **debugging** — expanded with distributed-systems debugging,
+  production debugging (logs, metrics, traces, deployment
+  correlation, feature flags), database debugging, a workflow for
+  intermittent and nondeterministic bugs, hypothesis tracking (cause,
+  supporting and contradicting evidence, verification method,
+  outcome), and staged safe-fix verification (targeted tests, then
+  integration tests, then the broader suite).
+- **test-writing** — expanded with integration testing, end-to-end
+  testing, contract testing, property-based testing, and a mocking
+  strategy (what to mock, what stays real, fakes vs integration
+  environments). Mutation testing is now one proof technique among
+  several (branch, statement, and integration coverage, assertion
+  quality) instead of the only proof. New worked example: a
+  property-based round-trip test.
+
+All three improved skills follow the standard structure (frontmatter,
+When to use, When not to use, Workflow, Output format, Worked
+example, Checklist, Anti-patterns, How to verify before reporting,
+Scope and limitations) and the quality standards in
+`docs/skill-authoring.md` (flexible depth, evidence labels, context
+awareness, minimal changes).
+
+### New skills
+
+- **frontend-development** — component architecture, state
+  management, responsive design, accessibility, design systems,
+  performance, forms, error and loading states, frontend security.
+- **backend-development** — application architecture, business logic,
+  authentication and authorization, validation, error handling,
+  background jobs, caching, database interactions, logging and
+  observability.
+- **architecture-design** — requirements, trade-offs, monolith vs
+  microservices, modular architecture, scalability, reliability, data
+  consistency, caching, system boundaries, architecture decision
+  records. It explains trade-offs and never auto-recommends complex
+  architectures.
+- **security-audit** — threat modeling, OWASP risks, authentication,
+  authorization, input validation, secrets, dependency
+  vulnerabilities, secure configuration, data protection, security
+  testing.
+- **api-development** — REST design, GraphQL where relevant,
+  validation, response consistency, pagination, rate limiting,
+  versioning, error handling, authentication, documentation, contract
+  testing.
+- **devops-deployment** — CI/CD, Docker, environment configuration,
+  deployment strategies, rollbacks, monitoring, logging,
+  infrastructure as code, secrets, release verification.
+- **refactoring** — code smells, technical debt, dependency
+  management, safe restructuring, behaviour preservation, regression
+  prevention, incremental refactoring.
+- **performance-optimization** — measure first, common bottlenecks,
+  caching, database, frontend, memory; gains verified with real
+  before/after numbers.
+- **database-optimization** — schema design, indexes, query analysis,
+  N+1, migrations, connection pooling.
+- **documentation** — README, API docs, ADRs, comments that explain
+  why; docs kept next to the code and current.
+- **git-release-management** — branching, clean plain-English
+  commits, pull requests, tags, releases, changelogs, rollbacks.
+
+### Documentation and repository
+
+- `README.md` rewritten with the full skill list, installation,
+  usage examples, supported agents, validation instructions,
+  compatibility info, known limitations, and versioning policy.
+- `docs/` added: `contributing.md`, `skill-authoring.md`,
+  `compatibility.md`, `evaluation.md`.
+- `improvement.md` added (the improvement plan this release
+  implements, verbatim).
+- `LICENSE` added (MIT).
+- `.gitignore` added for Python cache and build artefacts.
+
+### Validation
+
+- `scripts/validate-skills.py` upgraded: it now checks skill naming
+  conventions, directory structure, basic Markdown formatting, that
+  every referenced resource exists, that no file contains guarantee
+  language, and that each skill has the standard sections including
+  Scope and limitations and When not to use. It passes all 14 skills.
+  A fence-parsing fix was included: a pytest traceback line of tildes
+  is no longer mistaken for a code fence.
+
+### Behavioural evaluation
+
+- `tests/behavior-evaluation/` added: a realistic benchmark task per
+  skill (14 tasks) plus a runner doc, and `results.md` with the real
+  measured results.
+- All 14 skills were evaluated with Muse only (no multi-model
+  testing). Every skill produced the expected result on its benchmark
+  task. The evaluation also recorded three real findings to act on:
+  the api-development skill contradicts its own benchmark on
+  pagination (reject vs cap, `meta` vs top-level fields); the
+  code-review skill's severity words differ from its task's words;
+  and the git-release-management skill tells the agent to push the
+  tag while its task forbids pushing. See
+  `tests/behavior-evaluation/results.md` for the full results and
+  the honest limits of the run.
