@@ -9,6 +9,8 @@ Review a code change the way a careful senior engineer would: read the
 diff, read the code around it, check the tests, and report only findings
 you verified in the code.
 
+The detail for Passes 2, 4, 6, and 7 lives in references/, and the worked examples are runnable files in examples/ — each pass and example below links to its file.
+
 ## When to use
 
 Use this skill when:
@@ -93,59 +95,7 @@ a guess — read more code until you can.
 
 #### Pass 2 — Security: authentication, authorization, and language-specific checks
 
-Check every one of these. A missing check is a finding.
-
-**Authentication and authorization**
-
-- Public vs protected routes: every page and API endpoint is either
-  public on purpose or requires a logged-in user. A route with no
-  check is a finding even if the page looks harmless. Confirm which
-  routes are meant to be public; do not assume.
-- Role and permission checks: where a route or action is restricted to
-  a role or permission, confirm the check runs before the action, on
-  the server, on every path that reaches it — including the path a
-  direct API call takes, not only the path the user interface takes.
-- Privilege escalation: look for any place where a user can set their
-  own role, permission, or another user's data — for example a role
-  field accepted from a request, or an admin-only action reachable
-  without the admin check.
-- Tenant isolation: in a multi-tenant app, confirm every query and
-  every write is scoped to the current tenant. A query that fetches by
-  ID alone, without the tenant, can leak one tenant's data to another.
-- Resource-level authorization: confirm the current user is allowed to
-  act on the specific resource, not only that they are logged in. A
-  logged-in user asking for another user's record by ID must be
-  refused.
-
-**Language-specific security**
-
-Adapt these checks to the language and framework in use; do not apply
-generic patterns blindly. A check that makes sense in one stack may
-not apply in another, and a framework may already handle one of these
-for you — confirm that before reporting it.
-
-- SQL injection: user input joined into a query string. Input must be
-  parameterised, or passed through the framework's query builder.
-- Cross-site scripting (XSS): user input rendered as HTML without
-  escaping, or marked safe without a reason. Check the templating
-  engine's escaping rules for the project.
-- Command injection: user input reaching a shell command, a system
-  call, or a subprocess without a fixed argument list.
-- Path traversal: a file path built from user input without checking
-  that the result stays inside the intended directory.
-- Unsafe deserialization: data from an untrusted source passed to a
-  deserializer that can run code or build arbitrary objects.
-- Server-side request forgery (SSRF): a URL from user input fetched by
-  the server without an allowlist or a check against internal
-  addresses.
-- Insecure crypto: weak or home-made encryption, hard-coded keys,
-  predictable random values where randomness matters, or passwords
-  stored without a proper hashing algorithm.
-- Sensitive data exposure: passwords, tokens, keys, or personal data
-  written in source, tests, or example files; printed to logs or
-  error pages; or returned in an API response the caller does not
-  need. Secrets belong in environment variables or a secret store,
-  never in the repo.
+Check every item in [the security reference](references/security.md). A missing check is a finding. It covers authentication and authorization — public vs protected routes, role and permission checks, privilege escalation, tenant isolation, and resource-level authorization — and language-specific checks: SQL injection, XSS, command injection, path traversal, unsafe deserialization, SSRF, insecure crypto, and sensitive data exposure. Adapt the checks to the language and framework in use; a framework may already handle one of them, so confirm that before reporting it.
 
 #### Pass 3 — Tests and evidence
 
@@ -173,35 +123,7 @@ invent a test result.
 
 #### Pass 4 — Concurrency and performance
 
-Look for new work that grows faster than the data: a loop inside a loop
-over the same collection, a database query inside a loop (the N+1
-problem), the same expensive call repeated, or a list that grows without
-a bound.
-
-Check concurrency as well as speed:
-
-- Race conditions: two requests or threads reading then writing the
-  same value, where the result depends on who goes first. A counter,
-  a balance, or a "check then create" step is a common place.
-- Deadlocks: two locks taken in different orders, or a lock held while
-  waiting on another resource.
-- Shared mutable state: module-level or class-level state changed by
-  more than one caller, including the mutable-default-argument trap
-  shown in the worked example below.
-- Inefficient database operations: missing indexes on filtered or
-  joined columns, full-table scans on a growing table, or fetching
-  whole rows when only one column is needed.
-- Caching and invalidation: a new cache entry that is never cleared,
-  a stale value served after the underlying data changes, or a cache
-  key that collides between different inputs.
-- Memory and resource leaks: files, connections, or handles opened
-  without closing; listeners or timers added without removal; a
-  collection that grows for the lifetime of the process.
-
-What good looks like: no new behaviour that turns slow on realistic
-data sizes, and no shared state that two callers can corrupt. Do not
-demand micro-optimisation; only report a real slowdown or race you
-can explain with the data sizes or the interleaving involved.
+Look for new work that grows faster than the data and for shared state two callers can corrupt. The full checks are in [the concurrency and performance reference](references/concurrency-and-performance.md): loops inside loops, the N+1 query problem, repeated expensive calls, unbounded growth, race conditions, deadlocks, shared mutable state (including the mutable-default-argument trap in the worked example below), missing indexes, caching and invalidation, and resource leaks. Do not demand micro-optimisation; only report a real slowdown or race you can explain with the data sizes or the interleaving involved.
 
 #### Pass 5 — Readability and style
 
@@ -215,48 +137,11 @@ a Critical finding.
 
 #### Pass 6 — Database and migration review
 
-Run this pass when the change adds or edits a migration, a schema, or
-a query that touches stored data.
-
-- Migration reversibility: can the migration be rolled back, and does
-  the rollback restore the previous state? A migration with no
-  reverse step is a finding.
-- Destructive schema changes: dropping a column or table, changing a
-  column type, or tightening a constraint that existing rows violate.
-  Any of these can destroy data or fail partway through.
-- Data loss: a change that deletes, truncates, or rewrites rows, or a
-  default value that silently replaces real data.
-- Missing indexes: a new query that filters, joins, or sorts on a
-  column with no index, on a table that grows.
-- Foreign-key constraints: a new relationship without a constraint,
-  or a delete that leaves orphaned rows.
-- Backward compatibility: does the old version of the code still work
-  against the new schema, and does the new code work against the old
-  schema, for as long as both may be deployed? A renamed column that
-  the old code still reads is a breaking change.
-- Locking and downtime: a migration that locks a large table while it
-  rewrites it, or a change that needs the application stopped to apply
-  safely. Say how long the lock could last and what it blocks.
+Run this pass when the change adds or edits a migration, a schema, or a query that touches stored data. The full checks are in [the database and migration reference](references/database-and-migrations.md): reversibility, destructive schema changes, data loss, missing indexes, foreign-key constraints, backward compatibility, and locking and downtime.
 
 #### Pass 7 — API compatibility
 
-Run this pass when the change touches a public or internal API: its
-routes, its request or response shape, or its validation.
-
-- Breaking changes: a removed or renamed field, a changed type, a new
-  required field, a changed status code, or a changed error shape.
-  Any of these breaks existing callers.
-- Request and response schemas: the code, the validation, and the
-  documentation agree on what is accepted and returned. A field the
-  docs promise but the code never sends is a finding.
-- Validation consistency: the same input is validated the same way on
-  every endpoint that accepts it. A rule enforced on one endpoint and
-  missing on another is a finding.
-- Undocumented behaviour changes: a change in what an endpoint does
-  that is not reflected in its docs or its changelog.
-- Backward compatibility: existing clients keep working without
-  changes, or the change is versioned and the old version keeps its
-  contract.
+Run this pass when the change touches a public or internal API: its routes, its request or response shape, or its validation. The full checks are in [the API compatibility reference](references/api-compatibility.md): breaking changes, request and response schemas, validation consistency, undocumented behaviour changes, and backward compatibility.
 
 ## Severity levels
 
@@ -324,7 +209,7 @@ Verdict, exactly one of:
 
 ### Example 1 — Mutable default argument
 
-The change under review adds this helper to a shopping-list module:
+The change under review adds this helper to a shopping-list module. Full runnable files: [mutable_default_buggy.py](examples/mutable_default_buggy.py) and [mutable_default_fixed.py](examples/mutable_default_fixed.py).
 
 ```python
 def add_item(item, basket=[]):
@@ -332,11 +217,10 @@ def add_item(item, basket=[]):
     return basket
 ```
 
-Running it shows the bug. The second call sees the first call's items,
-because the default list is created once and shared by every call:
+Running it shows the bug. The second call sees the first call's items, because the default list is created once and shared by every call:
 
 ```text
-$ python3 buggy.py
+$ python3 mutable_default_buggy.py
 ['apple']
 ['apple', 'banana']
 ```
@@ -360,20 +244,16 @@ def add_item(item, basket=None):
 Running the fixed version gives a fresh basket on every call:
 
 ```text
-$ python3 fixed.py
+$ python3 mutable_default_fixed.py
 ['apple']
 ['banana']
 ```
 
-Counts: Criticals: 1, Highs: 0, Mediums: 0, Lows: 0. Verdict: needs
-changes. After the fix is applied and the test suite passes, the review
-passes.
+Counts: Criticals: 1, Highs: 0, Mediums: 0, Lows: 0. Verdict: needs changes. After the fix is applied and the test suite passes, the review passes.
 
 ### Example 2 — N+1 query
 
-The change under review adds a function that lists the customer name
-for each order. It runs one query to fetch the orders, then one more
-query per order inside the loop:
+The change under review adds a function that lists the customer name for each order. It runs one query to fetch the orders, then one more query per order inside the loop. Full runnable files: [nplus1.py](examples/nplus1.py) and [nplus1_fixed.py](examples/nplus1_fixed.py), each with a small stand-in database that counts every query.
 
 ```python
 def list_order_customers():
@@ -385,9 +265,7 @@ def list_order_customers():
     return names
 ```
 
-A small stand-in database that counts every query shows the cost.
-With two orders, the function runs three queries — one for the orders
-plus one per order:
+With two orders, the function runs three queries — one for the orders plus one per order:
 
 ```text
 $ python3 nplus1.py
@@ -401,8 +279,7 @@ The review finding:
 |---|---|---|---|---|---|
 | High | `orders.py:3` | The loop runs one database query per order, so the number of queries grows with the number of orders. | Confirmed by executing tests: with two orders the stand-in database counted 3 queries (1 + 2). | With 1,000 orders this runs 1,001 queries, and the page slows down in proportion to the data. | Fetch all the customers in one query with an `IN` clause, then look them up in memory. |
 
-The fixed version fetches the orders in one query and all their
-customers in a second query:
+The fixed version fetches the orders in one query and all their customers in a second query:
 
 ```python
 def list_order_customers():
@@ -413,8 +290,7 @@ def list_order_customers():
     return [by_id[o["customer_id"]] for o in orders]
 ```
 
-Running the fixed version returns the same names with only two queries
-in total, however many orders there are:
+Running the fixed version returns the same names with only two queries in total, however many orders there are:
 
 ```text
 $ python3 nplus1_fixed.py
@@ -422,9 +298,7 @@ $ python3 nplus1_fixed.py
 queries run: 2
 ```
 
-Counts: Criticals: 0, Highs: 1, Mediums: 0, Lows: 0. Verdict: needs
-changes. After the fix is applied and the test suite passes, the review
-passes.
+Counts: Criticals: 0, Highs: 1, Mediums: 0, Lows: 0. Verdict: needs changes. After the fix is applied and the test suite passes, the review passes.
 
 ## Checklist
 
