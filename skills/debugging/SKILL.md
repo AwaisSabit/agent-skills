@@ -18,6 +18,8 @@ correlation, and the staged verification in Step 6. Do not run a full
 architecture investigation for a one-line bug, and do not skip the
 deeper checks when users or revenue are affected.
 
+The detail for the harder cases — production, database, distributed-system, and intermittent failures — lives in references/, linked from the sections below. The worked example is runnable code in examples/.
+
 ## Before you start — look at the project first
 
 Before touching any code, inspect what is already there:
@@ -95,7 +97,7 @@ again later.
 What good looks like: a command that anyone can run, which fails the
 same way every time. If the failure is intermittent, write down how
 often it happens and what varies between runs, and use the workflow in
-"Intermittent and nondeterministic bugs" below.
+[the intermittent-bugs reference](references/intermittent-bugs.md).
 
 No fix before a repro exists. A fix for a bug you cannot reproduce is
 a guess.
@@ -195,214 +197,19 @@ if any stage fails; do not move on and hope the next stage passes.
 
 ## Distributed systems debugging
 
-When the failure crosses service boundaries, the bug may live in the
-interaction, not in any one service. Work through these in order:
-
-- **Map the call path.** List every service the request touches, in
-  order, and what each one returns. Find the first service whose
-  response is wrong; the cause is at or before that point.
-- **Follow the trace.** Use the distributed trace ID from the request
-  (or the request ID in the logs) to follow one request across services.
-  Compare the trace of a failing request with a succeeding one.
-- **Check timeouts and retries.** A timeout that is shorter than the
-  downstream service's normal response time causes failures that look
-  like the downstream service is broken. A retry with no backoff, or a
-  retry of a non-idempotent operation, can turn one failure into many.
-  Record the timeout values and the retry policy of each hop.
-- **Check the circuit breaker.** If a circuit breaker is open, calls
-  fail fast without reaching the downstream service. That is the
-  breaker working as designed; the cause is whatever opened it.
-  Record the breaker state and when it opened.
-- **Check the queue.** For message queues, check whether messages are
-  stuck, being retried, or landing in a dead-letter queue. A consumer
-  that crashes on one bad message can block every message behind it.
-- **Account for eventual consistency.** In a system where writes
-  propagate with a delay, a read straight after a write can return old
-  data. That is expected behaviour, not a bug, unless the delay exceeds
-  what the system promises. Measure the delay before calling it a bug.
-- **Expect partial failure.** One service can be down while the rest
-  work. Check each dependency separately instead of assuming the whole
-  system is either up or down. Record which dependencies were up and
-  which were down at the time of the failure.
-
-Never assume a service is healthy because another service is healthy.
-Verify each one.
+When the failure crosses service boundaries, the bug may live in the interaction, not in any one service. Work through the checks in [the distributed systems reference](references/distributed-systems.md): map the call path, follow the trace, check timeouts and retries, the circuit breaker, the queue, eventual consistency, and partial failure. Never assume a service is healthy because another service is healthy. Verify each one.
 
 ## Production debugging
 
-Production failures need care: you are investigating a live system, and
-an unverified assumption can make the outage worse.
-
-- **Start with error rates, not guesses.** Compare the current error
-  rate with the rate before the problem started. Which endpoint, which
-  error, and when did it start? A sharp start time points at a cause.
-- **Correlate with deployments.** List deployments, config changes,
-  and feature-flag changes in the window before the errors started. The
-  most recent change is the first suspect, but check the evidence
-  before blaming it.
-- **Check feature flags.** A flag that was just turned on can change
-  behaviour for a subset of users. Check whether the failures match the
-  flagged population.
-- **Read logs, metrics, and traces together.** Logs tell you what
-  happened, metrics tell you how widespread it is, traces tell you
-  where in the call path it happened. One source alone misleads.
-- **Check environment differences.** Production differs from local
-  development: real data volumes, real concurrency, different config,
-  different dependency versions. If it only fails in production, the
-  difference between the environments is part of the evidence. List the
-  differences you checked.
-- **Never make unverified assumptions about production.** Do not assume
-  the database is up, the config is the same as staging, or the deploy
-  finished. Check each one. If you cannot verify something, label it an
-  unverified assumption and say so in the report.
-- **Prefer read-only investigation.** Do not restart services, change
-  config, or run writes against production to "see what happens"
-  without approval. A rollback of the most recent deployment is usually
-  safer than a live experiment on a broken system.
+Production failures need care: you are investigating a live system, and an unverified assumption can make the outage worse. Work through [the production debugging reference](references/production-debugging.md): start with error rates, correlate with deployments, check feature flags, read logs, metrics, and traces together, check environment differences, never make unverified assumptions, and prefer read-only investigation.
 
 ## Database debugging
 
-- **Query execution problems.** Run the slow or failing query yourself
-  with the same parameters. Check the execution plan for full table
-  scans and missing indexes. Compare its runtime with the same query
-  on a smaller data set to separate a bad query from a large table.
-- **Transaction failures.** Record which transaction failed, at which
-  statement, and with which error. Check whether the transaction was
-  retried and whether the retry succeeded. A transaction that fails
-  only under load points at contention, not at bad SQL.
-- **Lock contention.** Find which sessions are waiting and which
-  session holds the lock. A long-running transaction holding a lock on
-  a hot row blocks everything behind it. Record the blocking session,
-  the locked object, and how long the wait lasted.
-- **Connection pool exhaustion.** Check how many connections are open,
-  how many are idle, and how many are waiting. A pool that is exhausted
-  makes every query time out, which looks like the database is down.
-  Check for connections that are opened and never closed.
-- **Replication lag.** Compare the data on the replica with the data on
-  the primary. If reads from the replica return stale data, measure the
-  lag before calling it a bug; a small lag is normal for asynchronous
-  replication.
-- **Data inconsistency.** Find the smallest set of rows that disagree,
-  and trace how each row was written. Check whether the writes went
-  through the same code path. Inconsistent data is often the symptom of
-  a bug elsewhere, so keep tracing until you find the write that
-  produced it.
+Work through [the database debugging reference](references/database-debugging.md): query execution problems, transaction failures, lock contention, connection pool exhaustion, replication lag, and data inconsistency.
 
 ## Intermittent and nondeterministic bugs
 
-A bug that only happens sometimes needs a different workflow from a
-bug that always happens. Do not fix it from a single sighting.
-
-### Workflow
-
-1. **Run repeatedly.** Run the failing test or command many times and
-   record the pass and fail counts. A failure rate turns a vague "it
-   sometimes fails" into evidence. A small repeat script is enough:
-
-```python
-import subprocess
-import sys
-
-runs = 10
-passed = 0
-failed = 0
-for i in range(1, runs + 1):
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "test_flaky.py"],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode == 0:
-        passed += 1
-        print(f"run {i}: passed")
-    else:
-        failed += 1
-        print(f"run {i}: FAILED")
-print(f"{passed} passed, {failed} failed out of {runs} runs")
-```
-
-   The real run of this script against a test that fails when a random
-   value falls below 0.3 gave:
-
-```text
-run 1: FAILED
-run 2: FAILED
-run 3: passed
-run 4: passed
-run 5: passed
-run 6: passed
-run 7: passed
-run 8: passed
-run 9: passed
-run 10: passed
-8 passed, 2 failed out of 10 runs
-```
-
-   The test under it was `assert random.random() > 0.3`, which fails
-   about 3 times in 10 by design. A real flaky test will not be this
-   clean; the point of the loop is the count, not the pattern.
-
-2. **Capture the environment.** For every run, record the operating
-   system, dependency versions, environment variables, seed or random
-   state, number of parallel workers, and system load. An intermittent
-   bug that only appears with four parallel workers is a different bug
-   from one that appears with one.
-3. **Bisect.** If the failure started recently, bisect the changes
-   since it last passed reliably. If the failure depends on order, run
-   the tests in different orders, and run the failing test alone: a
-   test that passes alone and fails in the suite is usually affected by
-   another test.
-4. **Use timestamped logs.** Log with timestamps on every line so the
-   order of events can be reconstructed after the fact. Configure the
-   logger with a timestamp format, for example:
-
-```python
-import logging
-
-logging.basicConfig(
-    format="%(asctime)s %(levelname)s %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-    level=logging.INFO,
-)
-
-logging.info("request started id=42")
-logging.info("request finished id=42 status=200")
-```
-
-   The real run of this snippet printed:
-
-```text
-2026-12-08 17:45:18 INFO request started id=42
-2026-12-08 17:45:18 INFO request finished id=42 status=200
-```
-
-   Timestamps differ on every run; the format is what matters. Compare
-   the timestamps across services and threads to find what happened
-   first.
-
-### Common causes to check
-
-- **Flaky tests:** shared state between tests, tests that depend on
-  run order, tests that depend on the clock or on random data without a
-  fixed seed.
-- **Timing failures:** a test that assumes a background task finished,
-  a sleep that is shorter than the real delay, a timeout set below the
-  normal response time.
-- **Race conditions:** two threads or processes writing the same data,
-  a read that happens before a write finishes, a resource created after
-  it is first used. A race that only fails under load is still a race.
-- **Environment-specific issues:** a test that passes on one machine
-  and fails on another. Compare the environments line by line: versions,
-  config, data, and available services.
-- **Randomized failures:** unseeded random data, random test order, or
-  hash ordering that changes between runs. Fix the seed and see whether
-  the failure becomes reproducible.
-- **Resource exhaustion:** file handles, memory, disk space, or
-  connections that run out only after many runs. Check usage over time,
-  not just at the moment of failure.
-
-Do not declare an intermittent bug fixed after one passing run. Run the
-repeat loop again after the fix and report the new counts.
+A bug that only happens sometimes needs a different workflow from a bug that always happens. Do not fix it from a single sighting. Follow [the intermittent-bugs reference](references/intermittent-bugs.md): run repeatedly and record the failure rate, capture the environment, bisect, and use timestamped logs — then check the common causes (flaky tests, timing failures, race conditions, environment differences, randomized failures, resource exhaustion). Do not declare an intermittent bug fixed after one passing run. Run the repeat loop again after the fix and report the new counts.
 
 ## Rules
 
@@ -452,8 +259,7 @@ add:
 
 ## Worked example
 
-The module under test is a small function that averages a list of
-numbers:
+The module under test is a small function that averages a list of numbers. Full runnable files: [average.py](examples/average.py), [repro.py](examples/repro.py), and [test_average.py](examples/test_average.py).
 
 ```python
 def average(numbers):
@@ -469,24 +275,9 @@ from average import average
 print(average([]))
 ```
 
-The real run:
+It fails with `ZeroDivisionError: division by zero` on line 3.
 
-```text
-$ python3 repro.py
-Traceback (most recent call last):
-  File "/tmp/agent-skills-scratch/debugging/repro.py", line 3, in <module>
-    print(average([]))
-          ^^^^^^^^^^^
-  File "/tmp/agent-skills-scratch/debugging/average.py", line 3, in average
-    return sum(numbers) / len(numbers)
-           ~~~~~~~~~~~~~^~~~~~~~~~~~~~
-ZeroDivisionError: division by zero
-```
-
-Step 2, isolate. The smallest input that still fails is the empty list
-`[]`. The trace points at one line: the division on line 3 of
-`average.py`. No recent change is involved; the function never handled
-an empty list.
+Step 2, isolate. The smallest input that still fails is the empty list `[]`. The trace points at one line: the division on line 3 of `average.py`. No recent change is involved; the function never handled an empty list.
 
 Step 3, hypothesis. Record it in the table:
 
@@ -496,8 +287,7 @@ Step 3, hypothesis. Record it in the table:
 
 The trace already confirms it: `len(numbers)` is 0.
 
-Step 4, fix the root cause. An empty list has no mean, so reject it
-with a clear error instead of crashing with a confusing one:
+Step 4, fix the root cause. An empty list has no mean, so reject it with a clear error instead of crashing with a confusing one:
 
 ```python
 def average(numbers):
@@ -507,8 +297,7 @@ def average(numbers):
     return sum(numbers) / len(numbers)
 ```
 
-Step 5, regression test. The test asserts the clear error, not the
-crash:
+Step 5, regression test. The test asserts the clear error, not the crash:
 
 ```python
 import pytest
@@ -525,59 +314,40 @@ def test_average_of_empty_list_raises_value_error():
         average([])
 ```
 
-Run against the broken code, the new test fails — it gets a
-`ZeroDivisionError` instead of the `ValueError` it expects. The real
-run (pytest 9.2.0, Python 3.12.3):
+Run against the broken code, the new test fails — it gets a `ZeroDivisionError` instead of the `ValueError` it expects:
 
 ```text
-test_average.py::test_average_of_numbers PASSED                          [ 50%]
-test_average.py::test_average_of_empty_list_raises_value_error FAILED    [100%]
-=========================== short test summary info ===========================
-FAILED test_average.py::test_average_of_empty_list_raises_value_error - ZeroD...
-========================= 1 failed, 1 passed in 0.03s ==========================
+1 failed, 1 passed in 0.02s
 ```
 
 Run against the fixed code, both tests pass:
 
 ```text
-test_average.py::test_average_of_numbers PASSED                          [ 50%]
-test_average.py::test_average_of_empty_list_raises_value_error PASSED    [100%]
-============================== 2 passed in 0.01s ===============================
+2 passed in 0.01s
 ```
 
-Step 6, verify the fix safely. The targeted tests are these two, and
-both pass. The broader suite is these two tests, and both pass. The
-repro script was run once more against the fixed code; instead of the
-`ZeroDivisionError` it now raises the intended error:
+Step 6, verify the fix safely. The targeted tests are these two, and both pass. The broader suite is these two tests, and both pass. The repro script was run once more against the fixed code; instead of the `ZeroDivisionError` it now raises the intended error:
 
 ```text
 Traceback (most recent call last):
-  File "/tmp/agent-skills-scratch/debugging/repro.py", line 3, in <module>
+  File ".../debugging/examples/repro.py", line 3, in <module>
     print(average([]))
           ^^^^^^^^^^^
-  File "/tmp/agent-skills-scratch/debugging/average.py", line 4, in average
+  File ".../debugging/examples/average.py", line 4, in average
     raise ValueError("cannot average an empty list")
 ValueError: cannot average an empty list
 ```
 
-A valid input still works: `average([2, 4, 6])` returns `4.0`. No
-tests could not be executed; the suite is these two tests.
+A valid input still works: `average([2, 4, 6])` returns `4.0`. No tests could not be executed; the suite is these two tests.
 
 The report for this bug:
 
-- **Root cause:** `average` divides by the length of the list without
-  checking for an empty list, so an empty list causes a division by
-  zero.
-- **Evidence:** the repro script fails with `ZeroDivisionError:
-  division by zero` on line 3, and the smallest failing input is `[]`.
-- **Hypotheses tried:** one hypothesis, confirmed (see the table in
-  Step 3).
-- **Fix:** `average.py` now raises `ValueError("cannot average an
-  empty list")` for an empty list.
-- **Regression test:** `test_average_of_empty_list_raises_value_error`
-  fails without the fix and passes with it.
-- **Verification:** 2 targeted tests pass, and the broader suite is
-  these 2 tests, both passing. No tests could not be executed.
+- **Root cause:** `average` divides by the length of the list without checking for an empty list, so an empty list causes a division by zero.
+- **Evidence:** the repro script fails with `ZeroDivisionError: division by zero` on line 3, and the smallest failing input is `[]`.
+- **Hypotheses tried:** one hypothesis, confirmed (see the table in Step 3).
+- **Fix:** `average.py` now raises `ValueError("cannot average an empty list")` for an empty list.
+- **Regression test:** `test_average_of_empty_list_raises_value_error` fails without the fix and passes with it.
+- **Verification:** 2 targeted tests pass, and the broader suite is these 2 tests, both passing. No tests could not be executed.
 - **Suite result:** 2 passed in 0.01s.
 
 ## Checklist
