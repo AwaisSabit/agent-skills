@@ -102,29 +102,17 @@ in one sentence, at the top of your report.
 
 ### Step 4 — Weigh the trade-offs with numbers
 
-For each option, judge the same dimensions, and write the numbers
-down:
+For each option, judge the same dimensions and write the numbers
+down: cost (hosting, tooling, engineering hours), complexity
+(moving parts, failure modes, how hard it is to understand),
+scalability (what breaks first at ten times the load),
+reliability (what stops when one part fails), data consistency
+(what must agree now, what may lag), team fit, and change speed.
+Use the project's real numbers where you have them; where you do
+not, state the assumption and model it — see the worked example,
+which models cost and ops time from stated assumptions.
 
-- **Cost**: hosting, tooling, and the engineering hours to run it.
-  A design that costs four times as much to run must justify the
-  extra cost with a real need.
-- **Complexity**: how many moving parts, how many things can fail,
-  and how hard it is for a new person to understand.
-- **Scalability**: what happens when the load grows ten times. Which
-  part breaks first, and how is it fixed?
-- **Reliability**: what happens when one part fails. How much of the
-  system stops, and how does it recover?
-- **Data consistency**: what must be true at the same time, and what
-  may be briefly out of date. A payment and its record must agree;
-  a cached menu may lag by a minute.
-- **Team fit**: can the current team build and run it, or does it
-  need skills the team does not have?
-- **Change speed**: how fast can a small change go from code to
-  production?
-
-Use the project's real numbers where you have them. Where you do not,
-state the assumption and model it — see the worked example, which
-models cost and ops time from stated assumptions.
+Detail: [Trade-off analysis reference](references/trade-off-analysis.md) — the full checklist of dimensions, with the cost, complexity, scalability, reliability, consistency, team-fit, and change-speed questions.
 
 ### Step 5 — Choose the simplest option that meets the requirements
 
@@ -161,21 +149,14 @@ models cost and ops time from stated assumptions.
 
 ### Step 7 — Decide the data and caching strategy
 
-- Choose the data store from the data shape and the access pattern,
-  not from fashion. A relational store fits related records with
-  strong consistency; a cache fits reads that repeat.
-- Decide what must be consistent now and what may be eventually
-  consistent. Write the rule down: "the order and the payment agree
-  at all times; the menu cache may lag by five minutes."
-- Caching strategy: what is cached, under which key, for how long,
-  and what invalidates it. A cache with no invalidation rule is a
-  stale value waiting to happen.
-- A queue decouples work in time: the caller returns fast and the
-  work happens later. Use one where the work is slow, unreliable,
-  or does not need an immediate answer — not as a default for every
-  call between two parts of the system.
-- Plan for growth: what happens when the data grows ten times, and
-  which part breaks first.
+Choose the data store from the data shape and the access pattern,
+not from fashion. Write down what must be consistent now and what
+may be eventually consistent, name what is cached (under which
+key, for how long, and what invalidates it), use a queue where
+work is slow, unreliable, or does not need an immediate answer,
+and plan for what breaks first when the data grows ten times.
+
+Detail: [Data and caching strategy reference](references/data-and-caching-strategy.md) — the full rules: choosing a store, consistency rules, caching strategy, queues, and planning for growth.
 
 ### Step 8 — Write the decision record
 
@@ -244,105 +225,15 @@ developers will build and run it. The stated assumptions — not
 measured facts — are 120 orders a day, a peak of 40 requests a
 minute, and a team of two.
 
-#### The decision record
+The full decision record and the model behind it live in
+[examples/](examples/README.md): `adr-001-ordering-system.md` (the
+ADR: context, the two options, the decision, consequences, and the
+review trigger) and `arch_tradeoff.py` (the script that models the
+two options from the stated assumptions). The decision: the modular
+monolith — one deployable unit, with modules for menu, ordering,
+payments, and notifications behind clear interfaces.
 
-```text
-# ADR-001: Keep online ordering as one deployable unit
-
-Status: accepted
-
-## Context
-
-A neighbourhood bakery needs online ordering: customers browse the
-menu, place an order, pay, and get a confirmation. Two developers
-build and run the system. Stated assumptions: 120 orders a day, a
-peak of 40 requests a minute.
-
-## Options considered
-
-1. Modular monolith: one deployable unit, with modules for menu,
-   ordering, payments, and notifications behind clear interfaces.
-2. Microservices: four services (menu, ordering, payments,
-   notifications), each deployed separately, talking over the network.
-
-## Decision
-
-Option 1, the modular monolith.
-
-## Consequences
-
-Good: one deployment, one database, one place to look when something
-fails, and the two developers can run it in about 2 hours a week.
-Bad: if one part fails, the whole shop is down until it is fixed;
-the team must keep module boundaries honest so the monolith does
-not turn into one tangled module.
-
-## Review trigger
-
-Revisit this decision if peak load passes 500 requests a minute
-sustained, if a third team starts owning part of the system, or if
-one part needs to scale or deploy independently of the rest.
-```
-
-#### The numbers behind the decision
-
-The script `arch_tradeoff.py` models the two options from the stated
-assumptions (120 orders a day, 40 peak requests a minute, 2
-developers, 4 services if split, hosting prices from the provider
-pages the team checked, ops time estimated by the team):
-
-```python
-"""Model the monolith vs microservices trade-off for a concrete
-scenario, with numbers the ADR quotes. All inputs are stated
-assumptions, not measured facts.
-"""
-
-# Stated assumptions for a neighbourhood bakery's online ordering.
-ORDERS_PER_DAY = 120
-PEAK_REQUESTS_PER_MINUTE = 40
-TEAM_SIZE = 2
-SERVICES_IF_SPLIT = 4  # ordering, menu, payments, notifications
-
-# Monthly hosting and tooling cost, in PKR, from the provider price
-# pages the team checked when the ADR was written.
-MONOLITH_HOSTING_PKR = 3_500
-MICROSERVICES_HOSTING_PKR = 14_000
-
-# Engineering time spent on deployment and operations, hours per week.
-MONOLITH_OPS_HOURS = 2
-MICROSERVICES_OPS_HOURS = 10
-
-# If one part fails, how much of the shop stops working?
-MONOLITH_BLAST_RADIUS = "whole shop down"
-MICROSERVICES_BLAST_RADIUS = "only the failed service down"
-
-
-def monthly_ops_cost(hours_per_week, hourly_rate_pkr=2_000):
-    return hours_per_week * 4 * hourly_rate_pkr
-
-
-def report():
-    print(f"orders per day: {ORDERS_PER_DAY}")
-    print(f"peak requests per minute: {PEAK_REQUESTS_PER_MINUTE}")
-    print(f"team size: {TEAM_SIZE} developers")
-    print()
-    print("option              hosting/mo   ops time/wk   ops cost/mo   failure blast radius")
-    print(f"monolith            {MONOLITH_HOSTING_PKR:>10,}   {MONOLITH_OPS_HOURS:>11} h   "
-          f"{monthly_ops_cost(MONOLITH_OPS_HOURS):>11,}   {MONOLITH_BLAST_RADIUS}")
-    print(f"microservices ({SERVICES_IF_SPLIT})   {MICROSERVICES_HOSTING_PKR:>10,}   "
-          f"{MICROSERVICES_OPS_HOURS:>11} h   "
-          f"{monthly_ops_cost(MICROSERVICES_OPS_HOURS):>11,}   {MICROSERVICES_BLAST_RADIUS}")
-    print()
-    print(f"microservices cost {MICROSERVICES_HOSTING_PKR // MONOLITH_HOSTING_PKR}x the hosting")
-    print(f"and {MICROSERVICES_OPS_HOURS // MONOLITH_OPS_HOURS}x the weekly ops time,")
-    print("for a peak load of 40 requests a minute that one small server handles.")
-
-
-if __name__ == "__main__":
-    report()
-```
-
-Running it gives this real output:
+Running the model gives this real output:
 
 ```text
 $ python3 arch_tradeoff.py
