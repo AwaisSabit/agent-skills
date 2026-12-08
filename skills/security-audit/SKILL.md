@@ -81,79 +81,34 @@ as a verdict.
 
 ### Step 2 — Model the threats
 
-Before checking anything, answer in writing:
-
-- **What are we protecting?** User accounts, money, personal data,
-  the ability to keep running.
-- **From whom?** An anonymous visitor, a logged-in user attacking
-  another user, a malicious input, a stolen credential, a
-  compromised dependency.
-- **What is the worst realistic outcome?** Money moved, data read,
-  accounts taken over, the service stopped.
-- **Where does untrusted data enter?** Every request field, file
-  upload, URL, header, and message from another service is
-  untrusted until validated.
-
-The threat model decides where to look hardest. A system with no
-payments needs less attention on money movement and more on data
-exposure; a system with file uploads needs attention on what is
-uploaded and where it is stored.
+Before checking anything, answer in writing: what is protected,
+from whom, the worst realistic outcome, and where untrusted data
+enters. The four questions and the full detail are in
+[the threat-modeling reference](references/threat-modeling.md).
+The threat model decides where to look hardest.
 
 ### Step 3 — Check authentication
 
-- Every route is either public on purpose or requires a logged-in
-  user. A route with no check is a finding.
-- Login must resist guessing: limit attempts, delay repeated
-  failures, and never say whether the username or the password was
-  wrong.
-- Passwords are stored with a proper hashing algorithm, never in
-  plain text and never with a fast hash. Password rules must match
-  what the project actually enforces.
-- Sessions and tokens expire, can be revoked, and are not accepted
-  after logout or a password change.
-- Password reset and account recovery links expire, work once, and
-  do not reveal whether an account exists.
-- Multi-factor authentication, where the project offers it, is
-  enforced for the accounts that need it — especially admin accounts.
+Check the points in [the authentication reference](references/authentication.md):
+public vs protected routes, login resistance, password storage,
+sessions and tokens, password reset and recovery, and
+multi-factor authentication where the project offers it.
 
 ### Step 4 — Check authorization
 
-- Role and permission checks run before the action, on the server,
-  on every path that reaches it — including the path a direct API
-  call takes, not only the path the interface takes.
-- Authorization is per resource, not only per login. A logged-in
-  user asking for another user's record by ID must be refused.
-- A caller must never be able to set their own role, permission, or
-  another user's data through a request field.
-- In a multi-tenant system, every query and every write is scoped to
-  the current tenant. A query that fetches by ID alone can leak one
-  tenant's data to another.
-- Admin actions are reachable only through the admin check, and
-  admin pages are not reachable by guessing a URL.
+Check the points in [the authorization reference](references/authorization.md):
+role and permission checks before the action, on the server, on
+every path; per-resource checks; privilege escalation through
+request fields; tenant isolation; and admin-only access.
 
 ### Step 5 — Check input validation and injection
 
 For every place untrusted data reaches a dangerous sink, check the
-sink:
-
-- **SQL injection**: user input joined into a query string. Input
-  must be parameterised or passed through the framework's query
-  builder.
-- **Cross-site scripting (XSS)**: user input rendered as HTML
-  without escaping, or marked safe without a reason. Check the
-  templating engine's escaping rules for the project.
-- **Command injection**: user input reaching a shell command, a
-  system call, or a subprocess without a fixed argument list.
-- **Path traversal**: a file path built from user input without
-  checking that the result stays inside the intended directory.
-- **Unsafe deserialization**: data from an untrusted source passed
-  to a deserializer that can run code or build arbitrary objects.
-- **Server-side request forgery (SSRF)**: a URL from user input
-  fetched by the server without an allowlist or a check against
-  internal addresses.
-- **File uploads**: check the file type by content, not only by
-  name; store uploads outside the web root; never execute an
-  uploaded file.
+sink. The sinks and what to check are in
+[the input-validation reference](references/input-validation.md):
+SQL injection, cross-site scripting, command injection, path
+traversal, unsafe deserialization, server-side request forgery,
+and file uploads.
 
 For each sink, confirm the finding with a concrete check: run the
 input, read the code path, or both. A pattern that looks dangerous
@@ -161,69 +116,44 @@ but cannot be reached is a note, not a finding.
 
 ### Step 6 — Check secrets and configuration
 
-- No password, token, key, or credential in source, tests, example
-  files, or configuration shipped in the repo. Secrets belong in
-  environment variables or a secret store, never in the repo.
-- Search for secrets with a real scan, not only by eye. The worked
-  example shows a small scanner; use the project's own scanner
-  where one exists.
-- Configuration: debug mode off in production, error pages that do
-  not leak stack traces or internal names, secure headers set where
-  the project expects them, and cookies marked secure and
-  HTTP-only where they carry a session.
-- Default credentials changed. A service left on its default
-  password is an open door.
-- Logs contain no secret, password, token, or full personal data.
-  Redact before logging, not after.
-- Old or unused accounts, keys, and integrations are removed, not
-  left active.
+Check the points in
+[the secrets-and-configuration reference](references/secrets-and-configuration.md):
+no credential in source, tests, example files, or shipped config;
+a real secret scan, not only a look by eye; debug mode, error
+pages, headers, and cookies in production; default credentials
+changed; no secrets in logs; and old accounts and keys removed.
 
 ### Step 7 — Check dependencies
 
-- List the dependencies and their versions from the project's own
-  lock file, not from memory.
-- Check them against a vulnerability source the project trusts
-  (the language's advisory database, or the project's own scanner).
-  Report each known vulnerability with its severity and whether the
-  project actually uses the vulnerable part.
-- A dependency with no maintainer, no recent release, or a known
-  unpatched issue is a risk. Say so, and say what replaces it.
-- Do not add a new dependency to fix an audit finding unless the
-  finding needs one. Prefer the smallest change that removes the
-  risk.
-- Pin versions where the project pins them, and say what the update
-  path is: which version fixes it, and what breaks by updating.
+List the dependencies and their versions from the project's own
+lock file, and check them against a vulnerability source the
+project trusts. The full detail is in
+[the dependencies reference](references/dependencies.md): reporting
+each known vulnerability, judging unmaintained dependencies, and
+the update path for each fix.
 
 ### Step 8 — Check data protection
 
-- Personal data is collected only where the system needs it, and
-  the system says why.
-- Personal data is encrypted in transit and at rest where the
-  project requires it, and the encryption used is a standard
-  algorithm, not a home-made one.
-- Backups hold the same protection as the live data. A backup with
-  no protection is a copy of the data left outside.
-- Data is deleted when it is no longer needed, and deletion removes
-  it from backups within the project's stated window.
-- Error messages, API responses, and logs do not return personal
-  data the caller does not need.
-- Insecure crypto: weak or home-made encryption, hard-coded keys,
-  predictable random values where randomness matters, or passwords
-  stored without a proper hashing algorithm.
+Check the points in
+[the data-protection reference](references/data-protection.md):
+collection only where needed, encryption in transit and at rest,
+backups protected like live data, deletion on schedule, and no
+personal data in responses, error messages, or logs.
 
 ### Step 9 — Test the security, do not only read it
 
-- Try the attack, safely, against a local or test instance — never
-  against live production data or a live system you do not own.
-- Send bad input to each sink from Step 5 and record what happens.
-- Try to reach a protected route without logging in, and another
-  user's record while logged in as a different user.
-- Confirm each finding with a concrete check, and label it by how
-  it was established (see the evidence labels below). A finding
-  you only read about is static inspection, not a confirmed test
-  result.
-- After a fix, re-run the same check and confirm the attack no
-  longer works. A fix that was never re-tested is an assumption.
+Try the attack, safely, against a local or test instance — never
+against live production data or a live system you do not own.
+[The security-testing reference](references/security-testing.md)
+lists what to try: bad input to each sink, protected routes
+without logging in, and another user's record while logged in as
+a different user.
+
+Confirm each finding with a concrete check, and label it by how
+it was established (see the evidence labels below). A finding
+you only read about is static inspection, not a confirmed test
+result. After a fix, re-run the same check and confirm the attack
+no longer works. A fix that was never re-tested is an assumption.
 
 ### Step 10 — Report and verify before reporting
 
@@ -308,118 +238,17 @@ Report the audit in this shape:
 
 The task: audit a small sample module. It contains two planted
 issues — a hardcoded credential and a query built by joining user
-input into the SQL string — plus one safe query for comparison. The
-sample file, `sample_vulnerable.py`, is a deliberately bad example:
+input into the SQL string — plus one safe query for comparison.
+The full files are in [examples/](examples/README.md):
+`sample_vulnerable.py`, `audit_sample.py`, and
+`confirm_injection.py`.
 
-```python
-"""Sample code with two planted security issues, for the audit
-script to find. This file is a deliberately bad example."""
-
-import sqlite3
-
-# Planted issue 1: a real credential written in source code.
-ADMIN_PASSWORD = "bakery-admin-123"
-
-DB = sqlite3.connect(":memory:")
-DB.execute("CREATE TABLE users (name TEXT, email TEXT)")
-DB.execute("INSERT INTO users VALUES ('Ali', 'ali@example.com')")
-
-
-def find_user_by_email(email):
-    # Planted issue 2: user input joined straight into the query.
-    query = "SELECT * FROM users WHERE email = '" + email + "'"
-    return DB.execute(query).fetchall()
-
-
-def find_user_by_name_safe(name):
-    return DB.execute(
-        "SELECT * FROM users WHERE name = ?", (name,)).fetchall()
-```
-
-The audit script, `audit_sample.py`, uses the syntax tree. It finds
-names assigned a string literal that look like secrets, and it finds
-`execute()` calls whose query is built by joining strings — either
-inline, or in a variable assigned from a joined string:
-
-```python
-"""A small audit script: find hardcoded secrets and unparameterised
-queries in a Python file, using the syntax tree. Run it on a file
-with:  python3 audit_sample.py <path>
-"""
-
-import ast
-import sys
-
-SECRET_WORDS = ("password", "secret", "api_key", "token", "passwd")
-
-
-def find_hardcoded_secrets(tree):
-    findings = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and isinstance(
-                node.value, ast.Constant) and isinstance(node.value.value, str):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and any(
-                        word in target.id.lower() for word in SECRET_WORDS):
-                    findings.append(
-                        (node.lineno,
-                         f"hardcoded secret assigned to {target.id} "
-                         f"(value not shown)"))
-    return findings
-
-
-def find_unparameterised_queries(tree):
-    # Step 1: names assigned a string built by joining, formatting, or
-    # an f-string. Those names carry user input into a query.
-    tainted = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            value = node.value
-            built = isinstance(value, (ast.BinOp, ast.JoinedStr)) or (
-                isinstance(value, ast.Call)
-                and getattr(value.func, "attr", "") == "format")
-            if built:
-                for target in node.targets:
-                    if isinstance(target, ast.Name):
-                        tainted.add(target.id)
-    # Step 2: execute() calls whose query is built inline, or comes
-    # from a tainted name.
-    findings = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
-        name = getattr(func, "attr", "") or getattr(func, "id", "")
-        if name not in ("execute", "executemany"):
-            continue
-        if not node.args:
-            continue
-        first = node.args[0]
-        built_from_input = isinstance(
-            first, (ast.BinOp, ast.JoinedStr)) or (
-                isinstance(first, ast.Call)
-                and getattr(first.func, "attr", "") == "format") or (
-                isinstance(first, ast.Name) and first.id in tainted)
-        if built_from_input:
-            findings.append(
-                (node.lineno,
-                 "query built by joining strings instead of parameters"))
-    return findings
-
-
-def main(path):
-    with open(path, encoding="utf-8") as f:
-        tree = ast.parse(f.read(), filename=path)
-    findings = find_hardcoded_secrets(tree) + find_unparameterised_queries(tree)
-    for lineno, message in sorted(findings):
-        print(f"{path}:{lineno}: {message}")
-    print(f"findings: {len(findings)}")
-    return 1 if findings else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
-```
+The audit script uses the syntax tree. It finds names assigned a
+string literal that look like secrets, and it finds `execute()`
+calls whose query is built by joining strings — either inline, or
+in a variable assigned from a joined string. It deliberately does
+not print the secret value: an audit tool that prints secrets into
+its own output creates a new leak while reporting one.
 
 Running it on the sample file gives this real output — both planted
 issues found, with file and line:
@@ -431,13 +260,9 @@ sample_vulnerable.py:17: query built by joining strings instead of parameters
 findings: 2
 ```
 
-The audit script deliberately does not print the secret value: an
-audit tool that prints secrets into its own output creates a new
-leak while reporting one.
-
 The query finding was then confirmed by actually running the attack,
-not only by reading the code. The same input returns the row through
-the vulnerable function and nothing through the safe one:
+not only by reading the code. `confirm_injection.py` runs the same
+input through the vulnerable function and the safe one:
 
 ```text
 normal lookup: [('Ali', 'ali@example.com')]
@@ -451,8 +276,9 @@ returns nothing. That turns the finding from static inspection into
 a confirmed test result.
 
 Running the same script on a clean file — the order handler from
-[the backend-development skill](../backend-development/SKILL.md) —
-gives this real output:
+[the backend-development skill](../backend-development/SKILL.md),
+copied to `examples/backend_handler.py` so this skill stays
+self-contained — gives this real output:
 
 ```text
 $ python3 audit_sample.py backend_handler.py
@@ -469,6 +295,8 @@ The audit findings, in the report format:
 Counts: Criticals: 2, Highs: 0, Mediums: 0, Lows: 0. Verdict: needs
 changes. The safe function in the same file shows the fix is already
 known in the codebase — the vulnerable function should follow it.
+
+Run every example with `bash validate.sh` from this skill's folder.
 
 ## Checklist
 
