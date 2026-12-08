@@ -17,15 +17,22 @@ Checks, for each folder under skills/:
 - The standard sections are present, in order: When to use, When not
   to use, Workflow, Output format, Worked example, Checklist,
   Anti-patterns, How to verify before reporting, Scope and limitations.
-- No placeholder text anywhere in the file.
-- No forbidden guarantee language anywhere in the file.
-- Every relative link and every parent-directory reference points at a
-  file that exists.
+- No placeholder text anywhere in SKILL.md, references/ or
+  examples/README.md.
+- No forbidden guarantee language anywhere in SKILL.md, references/ or
+  examples/README.md.
+- A non-empty references/ folder exists.
+- A non-empty examples/ folder exists and contains an examples/README.md.
+- An executable validate.sh exists and passes when run from the skill
+  folder (exit 0 within the time limit).
+- Every relative link inside SKILL.md, references/ and examples/README.md
+  points at a file that exists.
 - No stray files directly under skills/ (only skill folders and the
   files listed in EXPECTED_SKILLS_FILES).
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -44,6 +51,9 @@ KEBAB_CASE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 # Files allowed directly under skills/ besides skill folders.
 EXPECTED_SKILLS_FILES = ("README.md",)
+
+# Time limit, in seconds, for one skill's own validate.sh run.
+VALIDATE_TIMEOUT = 180
 
 # Each entry: (label, words that may appear in a level-2 heading).
 # "When to use" is matched separately so a "When not to use" heading
@@ -133,6 +143,76 @@ def heading_matches(words, heading):
     return any(word in heading for word in words)
 
 
+def check_text_clean(text, label, errors):
+    """Check one Markdown text for placeholders and forbidden language."""
+    lowered = text.lower()
+    for marker in PLACEHOLDERS:
+        if marker.lower() in lowered:
+            errors.append(f"{label}: placeholder text found: {marker}")
+    for phrase in FORBIDDEN_PHRASES:
+        if phrase in lowered:
+            errors.append(
+                f"{label}: forbidden guarantee language found: {phrase!r}"
+            )
+
+
+def check_links(text, source_file, errors):
+    """Check every relative link in one Markdown text resolves.
+
+    Links resolve against the directory of the file that contains
+    them, so a link in references/ may climb to ../../ as needed.
+    """
+    targets = set()
+    for target in LINK_PATTERN.findall(text):
+        if target.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        path = target.split("#", 1)[0]
+        if path:
+            targets.add(path)
+    for ref in PARENT_REF_PATTERN.findall(text):
+        targets.add("../" + ref)
+    for target in sorted(targets):
+        resolved = (source_file.parent / target).resolve()
+        if not resolved.is_file() and not resolved.is_dir():
+            errors.append(
+                f"{source_file.name}: relative reference points at a "
+                f"missing file: {target}"
+            )
+
+
+def run_skill_validation(skill_dir, errors):
+    """Run the skill's own validate.sh and record failures."""
+    script = skill_dir / "validate.sh"
+    if not script.is_file():
+        errors.append("missing validate.sh")
+        return
+    import os
+
+    if not os.access(script, os.X_OK):
+        errors.append("validate.sh is not executable")
+    try:
+        result = subprocess.run(
+            ["bash", "validate.sh"],
+            cwd=skill_dir,
+            capture_output=True,
+            text=True,
+            timeout=VALIDATE_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        errors.append(
+            f"validate.sh timed out after {VALIDATE_TIMEOUT} seconds"
+        )
+        return
+    if result.returncode != 0:
+        tail = "\n".join(
+            (result.stdout + result.stderr).strip().splitlines()[-5:]
+        )
+        errors.append(
+            f"validate.sh failed with exit code {result.returncode}"
+            + (f":\n{tail}" if tail else "")
+        )
+
+
 def check_skill(skill_dir):
     """Check one skill folder. Return a list of error strings (empty = pass)."""
     errors = []
@@ -199,27 +279,39 @@ def check_skill(skill_dir):
                 last_position = positions[label]
                 last_label = label
 
-    lowered = text.lower()
-    for marker in PLACEHOLDERS:
-        if marker.lower() in lowered:
-            errors.append(f"placeholder text found: {marker}")
-    for phrase in FORBIDDEN_PHRASES:
-        if phrase in lowered:
-            errors.append(f"forbidden guarantee language found: {phrase!r}")
+    check_text_clean(text, "SKILL.md", errors)
+    check_links(text, skill_file, errors)
 
-    targets = set()
-    for target in LINK_PATTERN.findall(text):
-        if target.startswith(("http://", "https://", "mailto:", "#")):
-            continue
-        path = target.split("#", 1)[0]
-        if path:
-            targets.add(path)
-    for ref in PARENT_REF_PATTERN.findall(text):
-        targets.add("../" + ref)
-    for target in sorted(targets):
-        resolved = (skill_file.parent / target).resolve()
-        if not resolved.is_file() and not resolved.is_dir():
-            errors.append(f"relative reference points at a missing file: {target}")
+    references_dir = skill_dir / "references"
+    if not references_dir.is_dir():
+        errors.append("missing references/ folder")
+    else:
+        reference_files = sorted(references_dir.glob("*.md"))
+        if not reference_files:
+            errors.append("references/ folder is empty")
+        for ref_file in reference_files:
+            ref_text = ref_file.read_text(encoding="utf-8")
+            check_text_clean(ref_text, ref_file.name, errors)
+            check_links(ref_text, ref_file, errors)
+
+    examples_dir = skill_dir / "examples"
+    if not examples_dir.is_dir():
+        errors.append("missing examples/ folder")
+    else:
+        example_files = sorted(
+            p for p in examples_dir.rglob("*") if p.is_file()
+        )
+        if not example_files:
+            errors.append("examples/ folder is empty")
+        examples_readme = examples_dir / "README.md"
+        if not examples_readme.is_file():
+            errors.append("missing examples/README.md")
+        else:
+            readme_text = examples_readme.read_text(encoding="utf-8")
+            check_text_clean(readme_text, "examples/README.md", errors)
+            check_links(readme_text, examples_readme, errors)
+
+    run_skill_validation(skill_dir, errors)
 
     return errors
 

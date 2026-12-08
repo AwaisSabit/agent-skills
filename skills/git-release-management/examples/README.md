@@ -19,7 +19,7 @@ on the revert line differ on every run; the history lines are
 printed without hashes):
 
 ```text
-scratch repo: /tmp/tmp.XXXXXXXXXX
+scratch repo: /tmp/tmp.XG19aANEay
 --- history at the release ---
  (HEAD -> main, tag: v1.0.0) Add the changelog for the first release
  Add a greeting helper
