@@ -39,9 +39,9 @@ If you test an installation method with another agent, record the
 exact steps and the result, and update this page with the outcome —
 including any failure.
 
-A skill is self-contained: its `SKILL.md` plus any `references/` and
-`scripts/` folders inside it. Nothing outside the skill folder is
-needed for the skill to work.
+A skill is self-contained: its `SKILL.md` plus its `references/` and
+`examples/` folders and its `validate.sh`. Nothing outside the skill
+folder is needed for the skill to work.
 
 ## Skill discovery behaviour
 

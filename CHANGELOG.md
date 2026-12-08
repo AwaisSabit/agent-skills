@@ -6,6 +6,64 @@ changes to a skill's workflow or output format, a minor version for
 new skills or new guidance, a patch version for fixes and wording
 improvements.
 
+## 1.1.0 — 9 December 2026
+
+Every skill restructured to be independent and self-contained, as
+recommended: each skill is now one folder with its own SKILL.md,
+references/, examples/, and validate.sh. No skill content is shared
+between skills, and no SKILL.md grew — the fourteen together went
+from 7,500 lines to 5,597 lines.
+
+- **All 14 skills restructured** (one commit per skill). Long
+  reference material moved out of SKILL.md into topical files under
+  each skill's references/ (for example code-review's security,
+  concurrency, migration, and API checks; debugging's distributed,
+  production, database, and intermittent-bug sections;
+  test-writing's integration, end-to-end, contract, and
+  property-based strategy detail). Worked example code moved out
+  into real runnable files under each skill's examples/, with an
+  examples README stating what each file shows and what output to
+  expect. SKILL.md keeps a short summary plus a one-line pointer
+  wherever content moved, and stays self-sufficient on its own.
+  SKILL.md line counts, before → after: api-development 552 → 411,
+  architecture-design 474 → 365, backend-development 479 → 361,
+  code-review 532 → 406, database-optimization 467 → 343,
+  debugging 690 → 460, devops-deployment 517 → 410,
+  documentation 489 → 400, frontend-development 509 → 386,
+  git-release-management 519 → 380, performance-optimization
+  454 → 399, refactoring 508 → 398, security-audit 586 → 414,
+  test-writing 724 → 464.
+- **Every skill validates itself.** Each skill ships an executable
+  `validate.sh` that runs its examples and fails if any example
+  does not produce its expected output. Every validate.sh was also
+  run against a deliberately broken copy of its examples and
+  failed as it should.
+- **Validator upgraded** (`scripts/validate-skills.py`): it now
+  checks that every skill has a non-empty references/ folder, a
+  non-empty examples/ folder with an examples README, and an
+  executable validate.sh — and it runs each skill's validate.sh.
+  It also checks links and forbidden guarantee language inside
+  references/ and examples READMEs, not only in SKILL.md. It
+  passes all 14 skills. One false positive found by the new
+  checks was fixed honestly: the git-release-management examples
+  README showed a `mktemp` template path
+  (`/tmp/tmp.XXXXXXXXXX`); it now shows a real observed path from
+  an actual run.
+- **Skill independence recorded** in `docs/skill-authoring.md`:
+  each skill independent (its own SKILL.md, references, examples,
+  validation), SKILL.md stays lean, cross-skill links are pointers
+  not dependencies, and two skills needing the same small file
+  each keep their own copy. The Definition of Done gained a
+  self-contained item. `docs/compatibility.md` and the README now
+  describe the real per-skill layout (references/, examples/,
+  validate.sh) instead of the old references/scripts wording.
+- **Small honest fixes made during the restructure:** the
+  frontend sign-in example files were renamed from `signup.*` to
+  `signin.*` to match the form they contain; the debugging
+  traceback in SKILL.md shows an elided path instead of a
+  machine-specific absolute path; the git-release SKILL.md no
+  longer quotes commit hashes that cannot reproduce.
+
 ## 1.0.1 — 8 December 2026
 
 Three skill-vs-benchmark mismatches found by the behavioural

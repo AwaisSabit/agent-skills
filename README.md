@@ -39,8 +39,8 @@ cp -r skills/code-review ~/workspace/custom-skills/
 ```
 
 Repeat for each skill you want, or copy the whole `skills/` directory.
-Each skill is self-contained: its `SKILL.md` plus any `references/` and
-`scripts/` folders inside it.
+Each skill is self-contained: its `SKILL.md` plus its `references/`
+and `examples/` folders and its `validate.sh`.
 
 ## How an agent uses a skill
 

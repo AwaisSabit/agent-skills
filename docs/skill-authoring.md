@@ -5,6 +5,46 @@ English instructions an agent reads and follows. It is not a program,
 and it cannot make an agent correct on its own. Write it so that a
 careful agent, reading it for the first time, can do the work well.
 
+## Skill independence
+
+Each skill stands on its own. A skill is one folder with everything
+it needs:
+
+```text
+skills/<name>/
+  SKILL.md          — the workflow only, kept lean
+  references/       — detailed reference material, split into topical files
+  examples/         — the worked examples as real, runnable files
+  validate.sh       — the skill's own validation
+```
+
+Rules:
+
+- **SKILL.md stays lean.** It holds the workflow, the rules, the
+  output format, the checklist, the anti-patterns, how to verify,
+  and the scope and limitations. Long reference material lives in
+  `references/`; worked example code lives in `examples/`. An agent
+  reading only the SKILL.md can still do the job — the SKILL.md
+  summarises what moved out and links to it with a one-line pointer.
+- **Nothing is shared between skills except the central validator
+  and the repo docs.** Do not split one skill's workflow across two
+  folders. Do not put instructions a skill depends on in a central
+  file. Do not turn the repository into one enormous instruction
+  file.
+- **Cross-skill links are pointers, not dependencies.** A skill may
+  link to another skill (for example, code review pointing at
+  debugging), but it must not require reading that skill to do its
+  own job.
+- **If two skills need the same small file, each keeps its own
+  copy.** A shared file is a hidden dependency: changing it for one
+  skill silently changes the other. A copy that drifts is a smaller
+  risk than a shared file that couples two skills.
+- **Every skill validates itself.** Its `validate.sh` runs its own
+  examples and fails if any example does not produce its expected
+  output. The central validator (`scripts/validate-skills.py`) runs
+  every skill's `validate.sh` and checks the folder structure; it
+  does not hold any skill's content.
+
 ## Standard SKILL.md structure
 
 Every skill follows the same structure, in this order:
@@ -28,8 +68,12 @@ Every skill follows the same structure, in this order:
    produce, with fields and an example. Formats should match the
    task; not every skill needs the same shape.
 7. **Worked example.** A real, runnable example: the input, the
-   steps taken, and the output. The example must have been verified
-   by running the code it shows.
+   steps taken, and the output. The example code lives in `examples/`
+   as real files, with an `examples/README.md` saying what each file
+   shows and what output to expect. SKILL.md shows a short version of
+   the example — the key lines and the result — with a pointer to the
+   full files. The example must have been verified by running the
+   code it shows.
 8. **Checklist.** The items the agent must complete before reporting
    done. Short, concrete, checkable.
 9. **Anti-patterns.** The common mistakes: what not to do, and why.
@@ -142,6 +186,10 @@ before proposing the skill.
 - [ ] **Limitations are documented.** The Scope and limitations
   section says what the skill does not cover and where its guidance
   is uncertain.
+- [ ] **Self-contained.** The skill's folder holds its SKILL.md,
+  its references/, its examples/ with an examples README, and an
+  executable validate.sh that passes. Nothing outside the folder is
+  needed except the central validator and the repo docs.
 - [ ] **References are valid.** Every link points at a real file or
   a real page, and every referenced file exists. Run the validator
   to check internal links.
