@@ -82,174 +82,53 @@ in one sentence, at the top of the work.
 
 ### Step 2 — Branch from a clean, current main
 
-- Start from the main branch, up to date. A branch started from stale
-  code collects conflicts that have nothing to do with the change.
-- Use a short-lived branch with a plain name that says what the work
-  is, for example `greeting-helper` or `fix-login-error`. A branch
-  name is a label, not a sentence.
-- One branch, one change. A branch that fixes a bug, adds a feature,
-  and reformats a file is three changes wearing one name, and it
-  cannot be reviewed or rolled back cleanly.
-- Keep the branch current while the work goes on. If main moves far
-  ahead, merge or rebase main into the branch and re-run the tests,
-  so the merge at the end is small.
+Start from an up-to-date main, use a short-lived branch with a plain
+name that says what the work is (`greeting-helper`,
+`fix-login-error`), keep one change per branch, and keep the branch
+current while the work goes on. Full detail:
+[references/branching.md](references/branching.md).
 
 ### Step 3 — Write commits in plain English
 
 This repository's rule, and the rule this skill teaches: commit
-messages are plain English. No prefixes, no codes, no shorthand that
-only the author understands.
-
-- **No type prefixes.** Do not write `feat:`, `fix:`, `test:`,
-  `chore:`, or any other prefix. The message says what the commit
-  does; the diff shows what kind of change it is.
-- **No numbered labels.** Do not put a number in the message to
-  stand for a day, a sprint, or a step in a plan. The message
-  describes the change, not its place in a schedule.
-- **One logical change per commit.** A commit that adds a feature and
-  fixes an unrelated bug is two commits. Split it, so each commit can
-  be read, reviewed, and reverted on its own.
-- **Present tense, plain words.** "Add a greeting helper", "Fix the
-  login error", "Remove the unused import". A reader should know what
-  the commit does without opening the diff.
-- **Say why when the why is not obvious.** If a change looks odd — a
-  workaround, a reversal of an earlier decision — add a second line
-  that says why. The why is what a future reader needs most.
-- **Never commit secrets, generated files, or unrelated reformatting.**
-  Secrets belong in environment variables or a secret store, never in
-  history. Generated files are rebuilt, not stored. Reformatting
-  unrelated files hides the real change in the diff.
-
-Good messages, all in plain English:
-
-```text
-Add the project README
-Add a greeting helper
-Fix the login error for locked accounts
-Remove the unused import in the billing module
-```
-
-Bad messages, and why they fail:
-
-```text
-fix: login bug
-```
-
-The prefix adds nothing, and "bug" says nothing about what was wrong
-or what changed.
-
-```text
-WIP
-```
-
-Nobody, including the author a week later, knows what work was in
-progress.
-
-```text
-Update stuff
-```
-
-"Stuff" is not a change. Name the thing that changed.
+messages are plain English. No type prefixes (`feat:`, `fix:`), no
+numbered labels for a day, sprint, or step. One logical change per
+commit, present tense, plain words — "Add a greeting helper", "Fix the
+login error" — and a second line saying why when the why is not
+obvious. Never commit secrets, generated files, or unrelated
+reformatting. Full detail, with good and bad messages:
+[references/commits.md](references/commits.md).
 
 ### Step 4 — Open a small, reviewable pull request
 
-- Keep the pull request small. A reviewer can give a careful review
-  to a few hundred lines; a thousand-line pull request gets skimmed.
-  Split a large change into stacked or sequential pull requests.
-- Describe what changed and why, in plain English. Link the issue or
-  request it answers, if there is one. A pull request with no
-  description makes the reviewer guess the intent.
-- List how it was tested: the command run and the real result. Never
-  claim tests passed unless they were actually run. See
-  [the test-writing skill](../test-writing/SKILL.md) for what good
-  tests look like.
-- Wait for the checks to pass and for the review. Do not merge a pull
-  request with failing checks, and do not merge your own pull request
-  without a review when the project requires one.
-- Review the diff yourself before asking anyone else to. Read it as
-  a stranger would. See
-  [the code-review skill](../code-review/SKILL.md) for how to review
-  it.
-- Merge with a clean history: one merge commit per pull request, or a
-  squash into one plain-English commit, following the project's
-  convention. Do not leave a trail of half-finished commits with
-  messages like "fix typo" and "try again" in the shared history.
+Keep it small — a few hundred lines, not a thousand — describe what
+changed and why in plain English, link the issue it answers, and list
+how it was tested with the command run and the real result. Wait for
+the checks to pass and for the review, review the diff yourself first,
+and merge with a clean history: one merge commit per pull request, or a
+squash into one plain-English commit. Full detail:
+[references/pull-requests.md](references/pull-requests.md).
 
 ### Step 5 — Cut the release deliberately
 
-A release is a versioned, tagged point in history plus notes that say
-what changed. Cut it in this order:
-
-1. **Confirm main is green.** Run the full test suite and confirm the
-   checks pass. A release cut on a red suite ships a known-broken
-   state.
-2. **Choose the version.** Use semantic versioning:
-   `vMAJOR.MINOR.PATCH`. Raise MAJOR for a breaking change, MINOR
-   for a new feature that keeps compatibility, PATCH for a fix.
-   Never reuse a version number, and never move a tag to a different
-   commit after the release is announced.
-3. **Write the changelog first, then tag.** The changelog entry lists
-   what changed in this version, in plain English, grouped by what
-   matters to the reader: new features, fixes, and breaking changes.
-   Write it before tagging, so the tag points at a commit that
-   already contains the notes.
-4. **Tag with an annotated tag.** An annotated tag carries a message
-   and a date, and it is the record of the release. A lightweight tag
-   carries neither. Use `git tag -a v1.0.0 -m "First release"`.
-5. **Push the tag.** A tag that stays on one machine is not a
-   release. Push it where the project publishes releases. If no
-   remote is configured, there is nothing to push to: verify the tag
-   locally instead (`git rev-list -n 1 <tag>` must equal the release
-   commit), and note in the release record that pushing was skipped
-   because there is no remote.
-6. **Announce it.** Say where the project announces releases: a
-   release note, a message, or the project's usual channel. Include
-   the version, the headline changes, and anything the reader must do
-   to upgrade.
-
-A changelog entry looks like this:
-
-```text
-# Changelog
-
-## v1.0.0
-
-- Add the project README
-- Add a greeting helper
-```
-
-Each line is plain English, and each line matches a commit in the
-release. A changelog that describes changes nobody can find in the
-history is a claim without evidence.
+Cut a release in this order: confirm main is green, choose the version
+(semantic versioning `vMAJOR.MINOR.PATCH`, never reuse a number, never
+move a tag), write the changelog first, tag with an annotated tag,
+push the tag (or verify it locally where there is no remote), and
+announce it. Full detail, with the changelog shape:
+[references/releases.md](references/releases.md).
 
 ### Step 6 — Roll back with revert, not with rewriting history
 
-When a release goes wrong, the fix must be safe, visible, and
-reviewable. The default tool is `git revert`.
-
-- **Revert the bad commit.** `git revert` creates a new commit that
-  undoes the bad one. History stays complete: the bad commit and its
-  reversal are both visible, and anyone can see what happened. The
-  worked example below shows this.
-- **Revert a release the same way.** If a whole release is bad, revert
-  the commits it introduced, cut a patch release with a new version
-  number, and note the rollback in its changelog. Never move the old
-  tag.
-- **Never rewrite history that others have pulled.** Do not force-push
-  main, do not rebase commits that are already shared, and do not
-  delete a tag others have fetched. Rewriting shared history breaks
-  every copy of the repository.
-- **Reset is for local work only.** `git reset` is fine for undoing a
-  commit that exists only on your own machine and has never been
-  pushed. Once a commit is shared, revert it instead.
-- **Verify after the rollback.** Re-run the tests, confirm the bad
-  behaviour is gone, and confirm the good behaviour from before the
-  bad commit is back. A rollback that is not verified is a second
-  untested change.
-- **Record it.** The revert commit message says what was reverted and
-  why. If the bad change needs a proper fix later, that is a new
-  change with its own branch, review, and tests — not a quiet edit to
-  the revert.
+Revert the bad commit with `git revert`: history stays complete, with
+the bad commit and its reversal both visible. Revert a whole bad
+release the same way, cut a patch release with a new version number,
+and never move the old tag. Never rewrite history others have pulled —
+no force-push on main, no rebase of shared commits, no deleting a tag
+others fetched. `git reset` is for local work only. After a rollback,
+re-run the tests and confirm the bad behaviour is gone and the good
+behaviour is back. Full detail:
+[references/rollback.md](references/rollback.md).
 
 Label what you know honestly, and keep the labels separate:
 
@@ -300,12 +179,15 @@ Recommendation: <what to do next, if anything is left>
 
 ## Worked example
 
-The sequence below was run in a fresh scratch repository. It starts a
-project, makes two plain-English commits, adds a changelog, tags the
-first release, then shows a rollback: a bad commit is made and undone
-with `git revert`.
+The full walkthrough is a runnable script,
+[examples/make_release.sh](examples/make_release.sh), which builds a
+scratch repository in a temporary directory and prints the
+verification at each stage. It was run for real; the output below is
+from that run (the temporary directory name and the hash on the
+revert line differ on every run).
 
-First, the project is started and the first two commits are made:
+It starts a project, makes two plain-English commits, adds a
+changelog, and tags the first release:
 
 ```text
 $ git init -b main
@@ -316,66 +198,45 @@ $ echo "def greet(name):" > app.py
 $ echo "    return f'Hello, {name}'" >> app.py
 $ git add app.py
 $ git commit -m "Add a greeting helper"
-```
-
-Then the changelog is written and the release is tagged:
-
-```text
 $ printf '# Changelog\n\n## v1.0.0\n\n- Add the project README\n- Add a greeting helper\n' > CHANGELOG.md
 $ git add CHANGELOG.md
 $ git commit -m "Add the changelog for the first release"
 $ git tag -a v1.0.0 -m "First release"
 ```
 
-The real history at this point, from `git log --oneline --decorate`:
+The history at this point, and the verification the script prints:
 
 ```text
-83d3f94 (HEAD -> main, tag: v1.0.0) Add the changelog for the first release
-76fcc5c Add a greeting helper
-35fe21d Add the project README
-```
-
-And `git tag -l` shows the release tag:
-
-```text
+ (HEAD -> main, tag: v1.0.0) Add the changelog for the first release
+ Add a greeting helper
+ Add the project README
 v1.0.0
+tag v1.0.0 points at release commit: yes
+greet test on the tagged commit: PASS
 ```
 
-Now the rollback demonstration. A bad commit changes the greeting so
-it ignores the name:
+Then the rollback demonstration. A bad commit changes the greeting so
+it ignores the name, and `git revert` undoes it with a new commit
+instead of rewriting history:
 
 ```text
 $ echo "def greet(name):" > app.py
 $ echo "    return 'Hello'" >> app.py
 $ git add app.py
 $ git commit -m "Simplify the greeting"
-```
-
-The real log line for that commit:
-
-```text
-689e405 Simplify the greeting
-```
-
-The bad commit is undone with `git revert`, which creates a new commit
-instead of rewriting history:
-
-```text
 $ git revert --no-edit HEAD
-[main 3e8b05b] Revert "Simplify the greeting"
- Date: Tue Dec 8 17:49:01 2026 +0000
- 1 file changed, 1 insertion(+), 1 deletion(-)
 ```
 
-The real history after the revert, from
-`git log --oneline --decorate`:
+The history after the revert, and the final verification:
 
 ```text
-3e8b05b (HEAD -> main) Revert "Simplify the greeting"
-689e405 Simplify the greeting
-83d3f94 (tag: v1.0.0) Add the changelog for the first release
-76fcc5c Add a greeting helper
-35fe21d Add the project README
+ (HEAD -> main) Revert "Simplify the greeting"
+ Simplify the greeting
+ (tag: v1.0.0) Add the changelog for the first release
+ Add a greeting helper
+ Add the project README
+tag v1.0.0 still points at release commit: yes
+greet test after the revert: PASS
 ```
 
 Both the bad commit and its reversal are visible, and the tag
@@ -400,7 +261,7 @@ Commits:
   Revert "Simplify the greeting"
 Release: v1.0.0, annotated tag, pointing at the changelog commit
 Changelog: v1.0.0 entry listing the README and the greeting helper
-Tests: none in this scratch repository — the revert was verified by reading app.py, which shows the greeting with the name again
+Tests: the greeting check run on the tagged commit (PASS) and again after the revert (PASS); no test suite in this scratch repository
 Rollback: the bad commit was reverted with git revert; the tag was not moved
 Recommendation: none — the release stands and the bad change is undone in history
 ```
