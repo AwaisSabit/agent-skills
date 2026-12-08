@@ -97,22 +97,11 @@ which load matters, what "done" means — ask instead of guessing.
 ### Step 2 — Profile before optimising
 
 Find where the time or the memory actually goes. Do not guess.
-
-- Profile the real workload, not a guess at it. A profiler, a
-  slow-query log, or a timing breakdown of the request path tells
-  you which part costs the most.
-- Rank the costs. Optimise the biggest cost first; a 5 percent
-  saving on the biggest cost beats a 50 percent saving on a part
-  that costs 1 percent of the total.
-- Distinguish the kinds of cost: CPU time, waiting on the network
-  or the database, memory allocation, and disk reads are different
-  problems with different fixes. A fix for one does nothing for
-  the others.
-- Check the common bottlenecks in order: a loop inside a loop over
-  the same collection, a database query inside a loop (the N+1
-  problem), the same expensive call repeated, a missing index, a
-  full-table scan, fetching whole rows when one column is needed,
-  and work repeated for every request that could be done once.
+Profile the real workload, rank the costs, and optimise the
+biggest cost first. The full guidance is in
+[the profiling reference](references/profiling.md): which profiler
+or log to use, the kinds of cost, and the common bottlenecks to
+check in order.
 
 ### Step 3 — Optimise the bottleneck, one change at a time
 
@@ -120,37 +109,10 @@ Change one thing, measure, and keep it only if the numbers improve.
 If the numbers do not improve, undo the change — it added
 complexity for nothing.
 
-Common fixes, matched to the bottleneck they fix:
-
-- **Algorithmic:** replace a linear search in a list with a set or
-  a dict lookup; replace a nested loop with a single pass or a
-  hash join. This is usually the largest win available, and the
-  worked example below is one.
-- **Database:** add an index on a filtered or joined column; fetch
-  only the columns needed; replace a query per row with one query
-  for all rows; move work the database does well into the query
-  instead of fetching rows and filtering in code.
-- **Caching:** cache a result that is expensive to compute and
-  slow to change, with a key that covers the inputs and an expiry
-  or invalidation rule. A cache with no invalidation serves stale
-  data; a cache key that collides between inputs serves the wrong
-  data. Measure the hit rate — a cache that never hits is overhead.
-- **Avoid repeated work:** compute a value once and reuse it;
-  move work out of a loop; load configuration once at start-up,
-  not on every request.
-- **Frontend:** send less — smaller images, fewer requests, code
-  split so the first page loads only what it needs; render only
-  what is visible; avoid work on every keystroke or scroll event
-  by debouncing it.
-- **Memory:** stream a large file instead of loading it whole;
-  release resources that are no longer needed; avoid holding a
-  growing collection for the lifetime of the process; reuse buffers
-  where the code builds many short-lived objects.
-- **Concurrency:** do independent work in parallel where the
-  platform supports it, and where the work is really independent.
-  Parallelism does not fix a slow step — it runs several slow
-  steps at once, and it adds race conditions if the steps share
-  state. Check the result is still correct before keeping it.
+The common fixes, matched to the bottleneck they fix, are in
+[the bottleneck and optimisation catalogue](references/bottleneck-catalogue.md):
+algorithmic, database, caching, avoiding repeated work, frontend,
+memory, and concurrency.
 
 Rules for every change:
 
@@ -264,16 +226,11 @@ them are repeats. The slow version keeps the numbers seen so far
 in a list and checks membership with `in` — a scan of the whole
 list for every value. The fast version keeps them in a set, where
 membership is a hash lookup. The code, the data, and the answer are
-the same in both cases; only the container changes.
+the same in both cases; only the container changes. The full
+script is in [examples/benchmark.py](examples/benchmark.py); the
+two counters are its key lines:
 
 ```python
-"""Measure the slow and fast duplicate counters on the same data."""
-
-import time
-
-DATA = list(range(20000)) + list(range(10000))
-
-
 def count_duplicates_slow(values):
     seen = []
     duplicates = 0
@@ -294,27 +251,13 @@ def count_duplicates_fast(values):
         else:
             seen.add(value)
     return duplicates
-
-
-def timed(func, values):
-    start = time.perf_counter()
-    result = func(values)
-    return result, time.perf_counter() - start
-
-
-slow_result, slow_seconds = timed(count_duplicates_slow, DATA)
-fast_result, fast_seconds = timed(count_duplicates_fast, DATA)
-assert slow_result == fast_result == 10000
-print(f"slow: {slow_result} duplicates in {slow_seconds:.3f}s")
-print(f"fast: {fast_result} duplicates in {fast_seconds:.3f}s")
-print(f"speedup: {slow_seconds / fast_seconds:.1f}x")
 ```
 
 The target, stated before measuring: count the duplicates in under
 0.1 seconds. The baseline run, on this machine, Python 3.12.3:
 
 ```text
-$ python3 bench.py
+$ python3 benchmark.py
 slow: 10000 duplicates in 2.288s
 fast: 10000 duplicates in 0.003s
 speedup: 694.1x
@@ -339,6 +282,8 @@ target met — yes. The two versions return the same answer, 10,000
 duplicates, which the `assert` in the script checks on every run.
 No test suite existed for this scratch script, and no production
 load was measured — both are listed under "Not covered".
+
+Run the example with `bash validate.sh` from this skill's folder.
 
 ## Checklist
 
