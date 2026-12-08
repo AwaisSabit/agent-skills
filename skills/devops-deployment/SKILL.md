@@ -71,99 +71,51 @@ for this service — ask instead of guessing.
 
 ### Step 1 — Make the build reproducible
 
-- One command builds the project from a clean checkout, with no
-  manual steps and no state left over from a previous build.
-- Dependencies are pinned: a lock file, exact versions, or a
-  container image digest. A build that picks up the newest version
-  of a dependency on its own will break on a day nobody chose.
-- The build runs the same way locally and in CI. If it only works
-  on one machine, it is not reproducible.
-- Build artefacts are versioned and stored, so a release can be
-  re-deployed from the stored artefact instead of rebuilt. Never
-  deploy from a developer's working copy.
+One command builds the project from a clean checkout, with no
+manual steps and no state left over from a previous build.
+Dependencies are pinned, the build runs the same way locally and
+in CI, and artefacts are versioned and stored. The full detail is
+in [the reproducible-builds reference](references/reproducible-builds.md).
 
 ### Step 2 — Keep CI fast, honest, and blocking
 
-- CI runs on every change: the tests, the linter, and the checks
-  the project already has. A check that runs but does not block a
-  merge is decoration.
-- Keep CI fast enough that people wait for it. A pipeline that
-  takes an hour gets skipped, worked around, or ignored. Split
-  slow suites, cache dependencies, and run independent jobs in
-  parallel.
-- A red build blocks the merge. If a failing check can be merged
-  anyway, fix the process — do not train the team to ignore red.
-- Never commit a fix that only makes CI pass by weakening a check,
-  skipping a test, or hiding a failure. That is not a fix.
+CI runs the tests, the linter, and the checks the project already
+has on every change, fast enough that people wait for it, and a
+red build blocks the merge. Never make CI pass by weakening a
+check. The full detail is in [the CI reference](references/ci.md).
 
 ### Step 3 — Separate configuration from code, per environment
 
-- Configuration that changes between environments — URLs, feature
-  flags, timeouts, log levels — lives outside the code, in
-  environment variables or a config file per environment. The same
-  artefact deploys to every environment; only the config changes.
-- Every environment is named and documented: what it is for, who
-  can deploy to it, and what data it holds. Production data never
-  appears in a non-production environment.
-- Config changes are reviewed like code changes. A wrong value in
-  a config file can take a service down as surely as a wrong line
-  of code.
-- Check config before deploying, not after: required keys present,
-  values in range, URLs reachable where they should be. The
-  worked example below shows a check script doing exactly this.
+Configuration that changes between environments lives outside
+the code, in environment variables or a config file per
+environment. The same artefact deploys to every environment; only
+the config changes. Every environment is named and documented,
+and config is checked before deploying, not after. The full
+detail is in [the configuration reference](references/configuration.md).
 
 ### Step 4 — Choose a deployment strategy that fits the risk
 
-- **Rolling deploy:** replace instances a few at a time. Simple,
-  and the service stays up. A bad release affects a fraction of
-  traffic before it is noticed.
-- **Blue-green:** run the new version beside the old one, switch
-  traffic over, keep the old one ready. Fast rollback, but it
-  costs double the capacity during the switch.
-- **Canary:** send a small share of traffic to the new version
-  first, watch it, then widen. Best for risky changes; needs
-  traffic splitting and good metrics.
-- **Recreate:** stop the old version, start the new one. Only
-  acceptable where brief downtime is fine.
-
-Pick the simplest strategy that the risk allows. A canary for a
-typo fix is wasted effort; a recreate deploy for a payment service
-is a risk nobody agreed to. Record which strategy was chosen and
-why.
+Pick the simplest strategy the risk allows — rolling, blue-green,
+canary, or recreate — and record which one and why. The four
+strategies and when each fits are in
+[the deployment-strategies reference](references/deployment-strategies.md).
 
 ### Step 5 — Plan the rollback before deploying
 
 Every deployment carries a rollback plan, written before the
-deploy starts:
-
-- How to roll back: the previous artefact, the previous config,
-  and the exact command or button.
-- How to know a rollback is needed: the error rate, the latency,
-  or the health check that says the release is bad, and who
-  decides.
-- How long a rollback takes, and whether data written by the new
-  version is still readable by the old version. A migration that
-  the old code cannot read makes rollback unsafe — that must be
-  known before the deploy, not discovered during it.
-- Roll back on evidence, not on hope. If the health checks fail
-  after a deploy, roll back first and investigate after. A live
-  experiment on a broken system makes the outage longer.
+deploy starts: how to roll back, what triggers it, how long it
+takes, and whether data written by the new version is still
+readable by the old one. The full detail is in
+[the rollback-planning reference](references/rollback-planning.md).
 
 ### Step 6 — Containerise and define infrastructure as code
 
-- A container image contains the application and its runtime
-  dependencies, nothing more. It does not contain secrets, test
-  data, or credentials. It runs as a non-root user where the
-  platform allows it.
-- Images are tagged with the release version, not only with a
-  moving tag. A tag that moves cannot be rolled back to.
-- Infrastructure is defined in code — a declarative file, a
-  template, or a script under version control — so the environment
-  can be rebuilt from the repo. Manual changes made directly in
-  the console drift away from the code and are lost on the next
-  rebuild.
-- Infrastructure changes are reviewed like code changes, and
-  applied through the pipeline, not by hand on a live system.
+A container image holds the application and its runtime
+dependencies, nothing more, tagged with the release version, and
+runs as a non-root user where the platform allows it.
+Infrastructure is defined in code and applied through the
+pipeline, not by hand on a live system. The full detail is in
+[the containers-and-IaC reference](references/containers-and-iac.md).
 
 Note on evidence: no container image was built while writing this
 skill, and no deployment was run. The worked example below verifies
@@ -173,38 +125,22 @@ a deploy you did not run.
 
 ### Step 7 — Manage secrets properly
 
-- Secrets — passwords, tokens, API keys, private keys — live in a
-  secret store or the platform's secret handling, never in the
-  repo, never in a container image, never in a log, and never in
-  a chat message.
-- Secrets are passed to the application through the environment or
-  the platform's injection, not baked into config files that are
-  committed.
-- Rotate a secret the moment it is exposed, and check where else
-  it may have spread: logs, artefacts, old images.
-- Access to secrets is limited to the people and services that
-  need them. A secret every developer can read is a secret that
-  has already spread.
+Secrets live in a secret store or the platform's secret handling,
+never in the repo, never in a container image, never in a log, and
+never in a chat message. They reach the application through the
+environment or the platform's injection. The full detail is in
+[the secrets reference](references/secrets.md).
 
 ### Step 8 — Observe the system: monitoring, logging, alerting
 
-- **Health endpoints:** every service exposes a health check that
-  answers whether it can serve traffic, not only whether the
-  process is alive. A health check that always returns success is
-  worse than none — it hides a dead database behind a green light.
-- **Metrics:** track the numbers that say whether users are
-  getting what they need — request rate, error rate, latency, and
-  saturation of the resources the service depends on. Record the
-  normal range, so an alert can tell normal from bad.
-- **Logs:** one line per event, with a timestamp, a level, and a
-  request or trace ID that follows the request across services.
-  Logs carry no secrets and no personal data the service does not
-  need to record.
-- **Alerts:** alert on user-visible harm — errors rising, latency
-  breaching what was promised, a service down — not on every
-  warning. An alert that fires daily gets ignored; an ignored
-  alert is the same as no alert. Every alert names who acts on it
-  and what the first step is.
+Every service exposes a health check that answers whether it can
+serve traffic, not only whether the process is alive. Track the
+numbers that say whether users are getting what they need —
+request rate, error rate, latency, and saturation — and record
+the normal range. Log one line per event, with a timestamp, a
+level, and a request or trace ID. Alert on user-visible harm,
+naming who acts on it and what the first step is. The full detail
+is in [the observability reference](references/observability.md).
 
 ### Step 9 — Verify the release live, then declare it done
 
@@ -292,76 +228,17 @@ local scratch server — a small stand-in for a deployed service —
 not against a real deployment, and no container image was built
 for this example. The script reads no secrets and prints no secret
 values. Exit code 0 means every check passed; 1 means at least one
-failed.
+failed. The full files are in [examples/](examples/README.md):
+`server.py`, `release.json`, and `verify_release.py`.
 
 The scratch server, `server.py`, serves two endpoints on
 `127.0.0.1:8765`: `/health` returns
 `{"status": "ok", "version": "1.4.2"}` and `/version` returns
-`{"version": "1.4.2"}`.
+`{"version": "1.4.2"}`. It takes an optional version argument, so
+`python3 server.py 9.9.9` stands in for a wrong deployment.
 
-The release config, `release.json`:
-
-```json
-{"health_url": "http://127.0.0.1:8765/health", "version": "1.4.2", "version_url": "http://127.0.0.1:8765/version"}
-```
-
-The verification script, `verify_release.py`:
-
-```python
-"""Release-verification script: checks config, health, and version.
-
-Usage: python3 verify_release.py release.json
-Exit code 0 when every check passes, 1 otherwise.
-Reads no secrets and prints no secret values.
-"""
-
-import json
-import sys
-import urllib.request
-import urllib.error
-
-REQUIRED_KEYS = ["version", "health_url", "version_url"]
-
-
-def check(name, ok, detail=""):
-    print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail else ""))
-    return ok
-
-
-def main():
-    config_path = sys.argv[1]
-    results = []
-    try:
-        with open(config_path) as f:
-            config = json.load(f)
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"[FAIL] config file loads — {exc}")
-        return 1
-    results.append(check("config file loads", True, config_path))
-    missing = [k for k in REQUIRED_KEYS if k not in config]
-    results.append(check("config has required keys", not missing, f"missing: {missing}" if missing else "all present"))
-    try:
-        with urllib.request.urlopen(config["health_url"], timeout=5) as response:
-            health = json.loads(response.read())
-        ok = response.status == 200 and health.get("status") == "ok"
-        results.append(check("health endpoint returns ok", ok, f"HTTP {response.status}, status={health.get('status')}"))
-    except (urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
-        results.append(check("health endpoint returns ok", False, str(exc)))
-    try:
-        with urllib.request.urlopen(config["version_url"], timeout=5) as response:
-            live = json.loads(response.read())
-        ok = live.get("version") == config["version"]
-        results.append(check("live version matches release", ok, f"live={live.get('version')}, expected={config['version']}"))
-    except (urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
-        results.append(check("live version matches release", False, str(exc)))
-    passed = sum(results)
-    print(f"{passed}/{len(results)} checks passed")
-    return 0 if all(results) else 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
+The release config, `release.json`, holds the health URL, the
+version URL, and the expected version `1.4.2`.
 
 Run against the running scratch server, the real output was:
 
@@ -373,6 +250,20 @@ $ python3 verify_release.py release.json
 [PASS] live version matches release — live=1.4.2, expected=1.4.2
 4/4 checks passed
 exit=0
+```
+
+The same script was then run with the server reporting version
+9.9.9, to prove it detects a wrong deployment. The real output
+was:
+
+```text
+$ python3 verify_release.py release.json
+[PASS] config file loads — release.json
+[PASS] config has required keys — all present
+[PASS] health endpoint returns ok — HTTP 200, status=ok
+[FAIL] live version matches release — live=9.9.9, expected=1.4.2
+3/4 checks passed
+exit=1
 ```
 
 The same script was then run with the server stopped, to prove it
@@ -389,13 +280,15 @@ $ python3 verify_release.py release.json
 exit=1
 ```
 
-That second run is the point of the script: a verification step
+That last run is the point of the script: a verification step
 that cannot fail is not a verification step. The release report
 for this example would read: config check pass, health endpoint
 pass, live version pass, 4/4 checks passed, exit code 0 — and the
 critical-flow and metrics checks are listed under "Not covered",
 because no real user flow and no real metrics existed for a
 scratch server.
+
+Run every example with `bash validate.sh` from this skill's folder.
 
 ## Checklist
 
