@@ -32,32 +32,36 @@ must look at what the agent produced and what it missed.
 
 ## Benchmark tasks
 
-Benchmark tasks live under `tests/behavior-evaluation/`, one folder
+Benchmark tasks live under `tests/behavior-evaluation/tasks/`, one folder
 per skill, for example:
 
 ```text
 tests/behavior-evaluation/
-├── code-review/
-│   ├── task-authorization-issue/
-│   ├── task-breaking-api-change/
-│   └── task-migration-risk/
-├── debugging/
-│   ├── task-failing-test/
-│   └── task-root-cause/
-├── test-writing/
-│   └── task-edge-cases/
+├── tasks/
+│   ├── code-review/
+│   │   ├── TASK.md
+│   │   ├── EXPECTED.md
+│   │   └── app.py
+│   ├── debugging/
+│   │   ├── TASK.md
+│   │   ├── EXPECTED.md
+│   │   └── cart.py
+│   └── test-writing/
+│       ├── TASK.md
+│       ├── EXPECTED.md
+│       └── price.py
 └── results.md
 ```
 
 A benchmark task folder contains:
 
 - The starting code or artefact, in the state the agent receives it.
-- A short task description: what the agent is asked to do.
-- The expected outcome: what a good result looks like, written
+- A short task description (`TASK.md`): what the agent is asked to do.
+- The expected outcome (`EXPECTED.md`): what a good result looks like, written
   before the evaluation runs, so the judgement is not fitted to
   whatever the agent happened to produce.
 - The recorded result: what the agent actually did, and the metric
-  scores.
+  scores, written up in `results.md`.
 
 New skills added to the collection should add at least one benchmark
 task of their own. A skill with no benchmark task has not been
@@ -67,7 +71,7 @@ is described as evaluated.
 ## How to run an evaluation
 
 1. Pick a skill and a benchmark task under
-   `tests/behavior-evaluation/<skill-name>/`.
+   `tests/behavior-evaluation/tasks/<skill-name>/`.
 2. Give the agent the task exactly as written, with the skill
    installed and available. Do not coach the agent or add hints
    beyond the task description.
