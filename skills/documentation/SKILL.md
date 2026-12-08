@@ -74,7 +74,7 @@ Depth adapts to complexity and risk. Say which depth you chose and why,
 in one sentence, at the top of the work.
 
 - Small and low risk (a typo, a wrong command, one stale paragraph):
-  fix the passage, run the check in Step 6, and stop.
+  fix the passage, run the check in Step 8, and stop.
 - Ordinary change (a new README section, an API endpoint, a new ADR):
   run every step below.
 - Wide blast radius (a new project's docs from scratch, a public API
@@ -100,121 +100,55 @@ installation steps.
 
 ### Step 3 — Write the README first, and keep it short
 
-The README is the front door. It answers, in order:
-
-1. What this project is, in one or two sentences.
-2. How to install or run it, with commands that work when copied.
-3. How to use it, with one short working example.
-4. How to run the tests.
-5. Where to find more detail: API docs, ADRs, contributing notes.
-
-Rules for the whole README:
-
-- Every command must be copy-paste runnable. A command that needs
-  editing before it runs is a broken command.
-- Every claim must be checkable. If the README says the project has
-  tests, the tests exist and pass. If it says a feature exists, the
-  feature exists.
-- Say what the project does not do, where that saves the reader a
-  surprise. One honest sentence beats a missing feature discovered
-  later.
-- Keep it short enough to read in one sitting. Detail belongs in
-  linked pages next to the code, not in the README.
+The README answers, in order: what the project is, how to install or
+run it, how to use it with one short working example, how to run the
+tests, and where to find more detail. Every command must be
+copy-paste runnable, every claim checkable, and the project must say
+what it does not do where that saves the reader a surprise. Detail
+belongs in linked pages next to the code, not in the README. Full
+detail: [references/readme.md](references/readme.md).
 
 ### Step 4 — Document the API from the code, not from memory
 
-API docs describe what the code actually accepts and returns.
-
-- List every endpoint or function, its inputs, its outputs, and its
-  error cases. An endpoint with no documented error is an endpoint
-  whose errors will surprise someone.
-- Give one working example per endpoint: a real request and the real
-  response it produces. An example copied from memory is usually
-  wrong; run it and paste the real output.
-- Document the failure modes: what happens on bad input, on a missing
-  record, on a permission failure — and which status code or error
-  each one returns.
-- Keep the docs next to the code they describe, in the same change.
-  A doc in a separate place, updated later, is a doc that drifts.
-- When the code and the docs disagree, the code is right and the doc
-  is wrong — until the code is fixed. Say which one you changed and
-  why.
-- Contract tests lock the doc to the code. See
-  [the test-writing skill](../test-writing/SKILL.md) for how to write
-  them.
+List every endpoint or function, its inputs, outputs, and error cases,
+with one working example per endpoint — a real request and the real
+response, run and pasted, never copied from memory. Document the
+failure modes and their status codes, keep the docs next to the code
+in the same change, and use contract tests to lock the doc to the code.
+Full detail: [references/api-docs.md](references/api-docs.md).
 
 ### Step 5 — Record decisions as ADRs
 
-An architecture decision record (ADR) exists so a future maintainer
-knows why a choice was made, not only what was chosen. Write one for
-every decision that is hard to reverse: a framework choice, a database
-choice, a public API shape, a security approach.
-
-One ADR per decision, with these parts:
-
-- **Title and date** — what was decided, and when.
-- **Context** — the situation that forced a decision, and the
-  constraints that mattered.
-- **Options considered** — at least two, with their honest trade-offs.
-  An ADR that lists one option is a justification, not a decision
-  record.
-- **Decision** — what was chosen, in one sentence.
-- **Consequences** — what becomes easier, what becomes harder, and
-  what must be watched. Include the cost, not only the benefit.
-
-Keep ADRs short — one page is enough — and never rewrite history in
-one. When a decision changes, write a new ADR that supersedes the old
-one and link the two.
+Write one ADR per hard-to-reverse decision, with title and date,
+context, at least two options with honest trade-offs, the decision in
+one sentence, and the consequences including the cost. Keep it to one
+page, and never rewrite history in one — a changed decision gets a new
+ADR that supersedes the old one. Full detail:
+[references/adrs.md](references/adrs.md).
 
 ### Step 6 — Write comments that explain why
 
-A comment should say what the code cannot say by itself.
-
-- Explain why: the reason for a strange-looking choice, the business
-  rule behind a number, the bug a workaround avoids, the trade-off
-  that was accepted.
-- Do not explain what: a comment that restates the code adds noise
-  and drifts when the code changes. If the code needs a comment to be
-  understood, rename things first; comment second.
-- Do not leave commented-out code. Version control remembers it; a
-  reader does not know whether it is a note, a backup, or a mistake.
-  Delete it.
-- Do not write a comment that promises what the code does not do.
-  A comment that lies is worse than no comment.
+A comment says what the code cannot say by itself: the reason for a
+strange-looking choice, the business rule behind a number, the bug a
+workaround avoids. Do not restate the code, do not leave commented-out
+code, and do not write a comment that promises what the code does not
+do. Full detail: [references/comments.md](references/comments.md).
 
 ### Step 7 — Keep docs current, in the same change
 
-Docs drift because they are updated later, and later never comes.
-
-- Change the doc in the same change as the code. A pull request that
-  changes behaviour and leaves the docs untouched is incomplete; see
-  [the code-review skill](../code-review/SKILL.md).
-- When a feature is removed, remove its docs. A doc for a feature
-  that no longer exists sends the reader down a dead end.
-- When a setup step changes, change the README in the same change.
-  The setup steps are the most-read part of any doc and the fastest
-  to go stale.
-- Re-read the doc after the change, as a new reader would. If a
-  sentence refers to something that no longer exists, fix it now.
+Change the doc in the same change as the code. When a feature is
+removed, remove its docs; when a setup step changes, change the README
+in the same change. Re-read the doc after the change, as a new reader
+would. Full detail:
+[references/keeping-docs-current.md](references/keeping-docs-current.md).
 
 ### Step 8 — Check the doc mechanically, then by hand
 
-A doc check has two parts, and neither replaces the other.
-
-Mechanical checks — run a script like the one in the worked example:
-
-- Every code sample in the doc parses in its language.
-- Every relative link points at a file that exists.
-- Every command in the setup steps runs from a clean checkout.
-- Every example produces the output the doc claims.
-
-Human check — read the doc as the intended reader:
-
-- Follow the setup steps from a clean checkout, or ask someone else
-  to. Fix every place they get stuck.
-- Check that each example does what the text around it says it does.
-- Check that nothing the reader needs is missing: a prerequisite, a
-  version requirement, a permission, a setting.
+Run the mechanical checks — every code sample parses, every relative
+link resolves, every setup command runs from a clean checkout, every
+example produces the output the doc claims — then read the doc as the
+intended reader and follow the setup steps yourself. Full detail:
+[references/checking-docs.md](references/checking-docs.md).
 
 Label what you know honestly, and keep the labels separate:
 
@@ -263,130 +197,107 @@ Recommendation: <what to do next, if anything is left>
 
 ## Worked example
 
-A small project's README had a setup section that was wrong in two
-ways: it told the reader to run a command that no longer exists, and
-its code sample called a function with the wrong number of arguments.
-The code sample would fail if a reader ran it, and the setup step
-would stop them before they started.
+A small project's README had a setup section that was wrong in three
+ways: it told the reader to run a command that no longer exists, its
+code sample called a function that does not exist, and it linked to a
+guide that was never written. The fixed project is in
+[examples/sample-project/](examples/sample-project/README.md), with
+the full before-and-after story in
+[examples/README.md](examples/README.md).
 
 Before — the setup section as it was:
 
 ```text
-## Setup
+## Install
 
-Run the server with: python3 start.py
+pip install sample-project
 
-Then greet a user with this Python sample:
+## Run it
 
-    greet()
+python run.py
+
+## Use it in code
+
+from sampleproj import greet_user
+print(greet_user("Ali"))
+
+## Learn more
+
+See the user guide (docs/guide.md) for details.
 ```
 
-The file `start.py` does not exist in the project, and `greet()` needs
-a name: the real function is `greet(name)`. The before text fails both
-ways a doc can fail: a command that does not run, and an example that
-does not work.
+The package is named `sampleproj`, not `sample-project`; there is no
+`run.py`; there is no function called `greet_user` — running the
+sample raises `ImportError`; and there was no `docs/` folder at all,
+so the "Learn more" line (a link to `docs/guide.md` in the real file)
+pointed nowhere.
 
 After — the same section rewritten to be useful:
 
 ```text
-## Setup
+## Install
 
-Run the server with: python3 run.py
+From inside this folder:
 
-Then greet a user with this Python sample:
+pip install -e .
 
-    print(greet("Ali"))
+## Run it
 
-This prints: Hello, Ali
+python -m sampleproj
+
+This prints: Hello from sampleproj
+
+## Use it in code
+
+from sampleproj import greet
+print(greet("Ali"))
+
+This prints: Hello, Ali!
 ```
 
-The after text names the real file, shows a real call with a real
-argument, and states the real output — each of which can be checked.
+The after text names the real install command, the real run command,
+and the real function, and states the real output — each of which was
+checked by running it. The missing guide was written at
+`docs/guide.md` rather than the link being changed.
 
-The check that catches this kind of drift is a small script: it reads a
-Markdown file, parses every fenced Python sample, and confirms every
-relative link points at a file that exists. The script below is the one
-that was actually run:
-
-```python
-"""Check a Markdown doc: every Python code sample must parse,
-and every relative link must point at a file that exists."""
-import ast
-import re
-import sys
-from pathlib import Path
-
-doc = Path(sys.argv[1])
-text = doc.read_text(encoding="utf-8")
-problems = []
-
-fence = re.compile(r"^```(\w*)\s*$")
-in_block = False
-language = ""
-block_lines = []
-start_line = 0
-for number, line in enumerate(text.splitlines(), start=1):
-    match = fence.match(line)
-    if match and not in_block:
-        in_block, language, block_lines, start_line = True, match.group(1), [], number
-    elif match and in_block:
-        in_block = False
-        if language == "python":
-            try:
-                ast.parse("\n".join(block_lines))
-            except SyntaxError as error:
-                problems.append(f"line {start_line}: code sample does not parse: {error}")
-    elif in_block:
-        block_lines.append(line)
-
-for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", text):
-    if target.startswith(("http://", "https://", "mailto:", "#")):
-        continue
-    path = target.split("#", 1)[0]
-    if path and not (doc.parent / path).is_file():
-        problems.append(f"broken link: {target}")
-
-if problems:
-    print(f"{doc}: FAIL")
-    for problem in problems:
-        print(f"  - {problem}")
-    sys.exit(1)
-print(f"{doc}: OK — all Python samples parse, all relative links resolve.")
-```
-
-Real output from running it. A good doc passes:
+The check that catches this kind of drift is a small script,
+[examples/doc_check.py](examples/doc_check.py): it reads a Markdown
+file, parses every fenced Python sample, and confirms every relative
+link points at a file that exists. Real output from running it. A good
+doc passes:
 
 ```text
-$ python3 doc_check.py README.md
-README.md: OK — all Python samples parse, all relative links resolve.
+$ python3 doc_check.py good_doc.md
+good_doc.md: OK — all Python samples parse, all relative links resolve.
 ```
 
 A doc with a broken sample and a broken link fails with the exact
 problems listed:
 
 ```text
-$ python3 doc_check.py BAD.md
-BAD.md: FAIL
+$ python3 doc_check.py bad_doc.md
+bad_doc.md: FAIL
   - line 3: code sample does not parse: '(' was never closed (<unknown>, line 1)
   - broken link: MISSING.md
 ```
 
-The script catches the two failures the "before" excerpt had: a sample
-that does not parse, and a link that points nowhere. It does not check
-whether a sample is true — only the human check in Step 8 does that,
-by running the example and comparing the output with what the doc
-claims.
+The script catches the two failures a doc can have mechanically: a
+sample that does not parse, and a link that points nowhere. It does
+not check whether a sample is true — only the human check in Step 8
+does that, by running the example and comparing the output with what
+the doc claims.
 
 The report for this work:
 
 ```text
 Doc: README.md, Setup section
 Reader: a new user installing the project for the first time
-Change: replaced a command naming a file that does not exist with the real command; fixed the code sample to pass a name and state the real output
+Change: replaced a command naming a package that does not exist with the real install command; replaced a run command naming a file that does not exist with the real command; fixed the code sample to call the real function and state the real output; wrote the missing guide the README links to
 Checks run:
   - Verified fact: doc_check.py run on README.md — OK, all Python samples parse, all relative links resolve.
   - Verified fact: doc_check.py run on a broken doc — FAIL, listing the unparsable sample and the broken link.
-  - Observation: the old setup section named a file that is not in the project.
+  - Verified fact: python -m sampleproj prints "Hello from sampleproj"; greet("Ali") prints "Hello, Ali!".
+  - Observation: the old setup section named a package and a file that are not in the project.
   - Hypothesis: none.
   - Unverified assumption: the reader has Python 3 installed.
 Recommendation: run the same check in CI so a future change cannot break a sample or a link without failing the build.
