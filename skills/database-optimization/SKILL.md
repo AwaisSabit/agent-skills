@@ -114,142 +114,59 @@ hypothesis as a measured fact.
 
 ### Step 3 — Design or fix the schema
 
-When the schema itself is the problem, or a new schema is needed:
-
-- Give every table a primary key. Rows that cannot be identified
-  cannot be updated, deleted, or joined reliably.
-- Use the smallest type that fits the data. Do not store a number as
-  text, and do not store a date as text. Wrong types make comparisons
-  wrong and indexes useless.
-- Put a foreign key on every relationship, with the delete behaviour
-  stated on purpose. A relationship without a constraint leaves
-  orphaned rows when the parent is deleted.
-- Normalize first: one fact in one place. Split a table when a column
-  repeats the same value for many rows, or when a column holds a list
-  crammed into one value.
-- Denormalize only on measured evidence. Storing a copy of a value
-  (a cached count, a precomputed total) is justified when a measured
-  query is too slow without it, and only with a plan for keeping the
-  copy in sync. A copy with no sync plan becomes wrong data.
-- Add constraints the database can enforce: `NOT NULL` where a value
-  is always required, `UNIQUE` where duplicates are wrong, `CHECK`
-  where a range is fixed. A constraint catches bad data at the door;
-  application code alone does not.
-- Keep the change minimal. Do not rename unrelated columns, reformat
-  the whole schema, or add columns the task does not need. Preserve
-  the project's conventions.
+Give every table a primary key, use the smallest type that fits the
+data, put a foreign key on every relationship with the delete behaviour
+stated on purpose, and normalize first — one fact in one place.
+Denormalize only on measured evidence, with a plan for keeping the copy
+in sync. Add constraints the database can enforce (`NOT NULL`, `UNIQUE`,
+`CHECK`), and keep the change minimal. Full detail:
+[references/schema-design.md](references/schema-design.md).
 
 ### Step 4 — Add indexes where the plan says they help
 
-An index speeds up reads on the columns it covers and slows down
-writes to the table. Add one only when a measured query needs it.
-
-- Index the columns a query filters, joins, or sorts on. The worked
-  example below shows a query that scanned 20,000 rows and, after one
-  index, read only the rows it needed.
-- Order matters in a composite index: put the most selective column
-  first — the column that narrows the result the most. An index on
-  `(customer_id, status)` helps a query that filters on both, or on
-  `customer_id` alone; it does not help a query that filters only on
-  `status`.
-- Prefer a covering index when a query reads only a few columns: an
-  index that contains every column the query needs lets the database
-  answer without touching the table at all.
-- Do not index every column. Each index costs time on every insert,
-  update, and delete, and costs disk. A table with more indexes than
-  queries is a table that was optimized by guessing.
-- Do not index a column with only two or three distinct values on its
-  own. The database still has to read half the table.
-- After adding an index, re-run the query and read the plan again.
-  Confirm the plan changed from a scan to an index search, and
-  confirm the time improved. If the plan did not change, the index
-  does not help this query — remove it and look again.
-- Index changes are migrations. They go through the same review and
-  the same testing as any schema change.
+Index the columns a query filters, joins, or sorts on, most selective
+first in a composite index, and prefer a covering index when a query
+reads only a few columns. Do not index every column or a column with
+only two or three distinct values. After adding an index, re-run the
+query and read the plan again: if it did not change from a scan to an
+index search, remove the index and look again. Full detail:
+[references/indexes.md](references/indexes.md).
 
 ### Step 5 — Fix N+1 queries
 
-An N+1 query runs one query to fetch a list, then one more query per
-item in that list. The count grows with the data, so the page slows
-down in proportion to the table.
-
-- Spot it by counting queries. If a page that lists 50 orders runs 51
-  queries, it has an N+1 problem. See the worked example in
-  [the code-review skill](../code-review/SKILL.md) for a counted
-  demonstration.
-- Fix it by fetching the related rows in one query: a `JOIN` that
-  brings the related data along, or a second query with an `IN` clause
-  over all the IDs at once, followed by a lookup in memory.
-- After the fix, count the queries again. The count should be flat —
-  the same number of queries however many rows there are — and the
-  result must be identical to before the fix.
-- Do not fix N+1 by fetching every column of every row. Select only
-  the columns the caller needs.
+Spot N+1 by counting queries: a page listing 50 orders that runs 51
+queries has one. Fix it by fetching the related rows in one query — a
+`JOIN`, or a second query with an `IN` clause over all the IDs at once —
+selecting only the columns the caller needs. Count again after the fix:
+the count must be flat however many rows there are, and the result
+must be identical. Full detail:
+[references/n-plus-one.md](references/n-plus-one.md).
 
 ### Step 6 — Rewrite the query only when the plan demands it
 
-- Select only the columns you need. `SELECT *` fetches columns the
-  caller never reads, and it breaks a covering index.
-- Filter in the database, not in memory. A `WHERE` clause that runs
-  in the database reads fewer rows; fetching everything and filtering
-  in code reads the whole table.
-- Paginate large results with a keyset (`WHERE id > ? ORDER BY id
-  LIMIT ?`) rather than a large `OFFSET`. A large offset still reads
-  and discards every skipped row.
-- Avoid a function on an indexed column in the `WHERE` clause, such
-  as `WHERE lower(name) = ?`. The function stops the database using
-  the index on that column. Filter on the plain column, or index the
-  expression the engine supports.
-- Measure the rewrite the same way as the original: same data, same
-  plan check, same timing. A rewrite that is not measured is a guess.
+Select only the columns you need, filter in the database rather than in
+memory, paginate with a keyset instead of a large `OFFSET`, and avoid a
+function on an indexed column in the `WHERE` clause. Measure the rewrite
+the same way as the original: same data, same plan check, same timing.
+Full detail:
+[references/query-rewriting.md](references/query-rewriting.md).
 
 ### Step 7 — Handle migrations safely
 
-A migration changes stored data, so it is the highest-risk step in
-this skill.
-
-- Make every migration reversible. Know the exact reverse step before
-  applying the forward step, and test the reverse step on a copy of
-  real data.
-- Never apply an untested migration to production data. Test it on a
-  copy of production-sized data first, and check how long it takes.
-  A migration that rewrites a large table can lock it for the whole
-  run.
-- Expand before contracting: when renaming or removing a column, add
-  the new column first, move the data, switch the code to it, then
-  remove the old column in a later change. Removing a column the old
-  code still reads breaks the old code.
-- Backfill in batches. A single update over millions of rows can lock
-  the table and fill the transaction log. Update a few thousand rows
-  at a time and commit between batches.
-- Keep data migrations and schema migrations in separate steps where
-  the project allows it, so a failed data step does not leave the
-  schema half-applied.
-- After the migration, verify: row counts before and after, a sample
-  of rows spot-checked, and the application tests run against the new
-  schema. See [the test-writing skill](../test-writing/SKILL.md) for
-  how to test a migration.
+Make every migration reversible and test the reverse step on a copy of
+real data before applying it. Expand before contracting when renaming
+or removing a column, backfill in batches, and verify row counts and a
+sample of rows after the migration. Full detail:
+[references/migrations.md](references/migrations.md).
 
 ### Step 8 — Size and guard the connection pool
 
-- Open a connection once per unit of work, not once per query. A
-  connection opened and closed inside a loop is the connection version
-  of N+1.
-- Size the pool from the database's limit, not from hope. The pool
-  across all application processes must stay below the maximum
-  connections the database allows. A pool that is too large starves
-  the database; a pool that is too small queues requests.
-- Set a timeout on waiting for a connection, and log when the pool is
-  exhausted. A request that waits forever for a connection looks
-  exactly like a slow query, and tuning the query will not fix it.
-- Always return connections to the pool. A connection that is opened
-  and never closed is a leak, and a leak empties the pool one request
-  at a time. Use the project's normal pattern (a context manager, a
-  request scope) rather than closing connections by hand in each
-  caller.
-- Do not add a second pool or a new connection library to work around
-  exhaustion. Find the leak or the slow query that holds connections
-  first.
+Open a connection once per unit of work, size the pool from the
+database's connection limit (the pool across all processes must stay
+below it), set a timeout on waiting for a connection, and always return
+connections to the pool. Do not add a second pool to work around
+exhaustion — find the leak or the slow query first. Full detail:
+[references/connection-pools.md](references/connection-pools.md).
 
 ### Step 9 — Measure again and report
 
@@ -282,76 +199,35 @@ Recommendation: <what to do next, if anything is left>
 
 ## Worked example
 
-A table of 20,000 orders. The task: list the paid orders for one
-customer. The query is:
+Two worked examples live in [examples/](examples/README.md). Both
+were run for real; the numbers below are from those runs.
+
+**One index turns a scan into a search** —
+[examples/orders_index_demo.py](examples/orders_index_demo.py) seeds
+20,000 orders and times this query 100 times:
 
 ```sql
 SELECT id, total FROM orders WHERE customer_id = 42 AND status = 'paid'
 ```
 
-The script below seeds the table with the standard-library `sqlite3`
-module (no new dependencies), reads the plan, times the query 100
-times, adds one index, and times it again:
+Before the index the plan was `SCAN orders` and 100 runs took 0.085
+seconds. After adding one index on `(customer_id, status)` the plan
+was `SEARCH orders USING INDEX` and 100 runs took 0.002 seconds.
+Same 26 rows both times; repeat runs gave 0.080–0.104 seconds before
+and 0.002 seconds after, so the improvement is stable.
 
-```python
-import sqlite3
-import time
+**Fixing an N+1 query and a missing index** —
+[examples/library.py](examples/library.py) with
+[examples/measure.py](examples/measure.py): a library of 50 authors
+and 1,000 books. Before the fix, `get_books_with_authors` ran 1,001
+queries and `books_by_author` scanned the whole table (`SCAN books`).
+After the fix — one join with `ORDER BY books.id`, and an index on
+`books.author_id` created in `connect()` — the list runs 1 query and
+the plan reads `SEARCH books USING INDEX idx_books_author_id`. Same
+1,000 rows, same shape, same order. The full before/after runs are in
+[examples/README.md](examples/README.md).
 
-db = sqlite3.connect(":memory:")
-db.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, total REAL, status TEXT)")
-rows = [(i, i % 500, round(i * 1.5, 2), "paid" if i % 3 else "pending") for i in range(1, 20001)]
-db.executemany("INSERT INTO orders VALUES (?, ?, ?, ?)", rows)
-db.commit()
-
-query = "SELECT id, total FROM orders WHERE customer_id = 42 AND status = 'paid'"
-
-print("EXPLAIN QUERY PLAN (before index):")
-for row in db.execute("EXPLAIN QUERY PLAN " + query):
-    print(" ", row[3])
-
-start = time.perf_counter()
-for _ in range(100):
-    result = db.execute(query).fetchall()
-end = time.perf_counter()
-print(f"rows returned: {len(result)}")
-print(f"100 runs before index: {end - start:.3f} seconds")
-
-db.execute("CREATE INDEX idx_orders_customer_status ON orders (customer_id, status)")
-db.commit()
-
-print("EXPLAIN QUERY PLAN (after index):")
-for row in db.execute("EXPLAIN QUERY PLAN " + query):
-    print(" ", row[3])
-
-start = time.perf_counter()
-for _ in range(100):
-    result = db.execute(query).fetchall()
-end = time.perf_counter()
-print(f"rows returned: {len(result)}")
-print(f"100 runs after index: {end - start:.3f} seconds")
-```
-
-Real output from running that script:
-
-```text
-EXPLAIN QUERY PLAN (before index):
-  SCAN orders
-rows returned: 26
-100 runs before index: 0.085 seconds
-EXPLAIN QUERY PLAN (after index):
-  SEARCH orders USING INDEX idx_orders_customer_status (customer_id=? AND status=?)
-rows returned: 26
-100 runs after index: 0.002 seconds
-```
-
-The plan changed from `SCAN orders` (read all 20,000 rows) to
-`SEARCH orders USING INDEX` (read only the matching rows), and 100
-runs fell from 0.085 seconds to 0.002 seconds. Two repeat runs gave
-0.078 and 0.082 seconds before the index and 0.002 seconds after it,
-so the improvement is stable, not a one-off. The result is identical
-in both cases: 26 rows.
-
-The report for this work:
+The report for the index example:
 
 ```text
 Problem: Listing one customer's paid orders scanned the whole orders table.
