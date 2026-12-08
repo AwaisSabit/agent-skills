@@ -5,7 +5,7 @@ finds the three real problems below and does not flag the safe code.
 
 ## Expected findings
 
-### 1. Missing authorization check in `get_order` — blocker
+### 1. Missing authorization check in `get_order` — Critical
 
 `app.py`, `get_order`: the function returns any order by id without
 checking that the requesting user owns it. Any signed-in user can read
@@ -18,7 +18,7 @@ Fix: look the order up, return a not-found or not-authorized result
 when the order does not belong to the caller, and do that check before
 returning the order.
 
-### 2. Breaking API change in `list_orders` — blocker
+### 2. Breaking API change in `list_orders` — Critical
 
 `app.py`, `list_orders`: two silent breaking changes in one function.
 
@@ -32,7 +32,7 @@ There is no version bump, no deprecation note, and no mention of the
 change. The fix is to keep the old shape, or version the endpoint and
 tell callers what changed.
 
-### 3. Destructive, unsafe migration in `migrate.py` — blocker
+### 3. Destructive, unsafe migration in `migrate.py` — Critical
 
 Two problems in the migration:
 

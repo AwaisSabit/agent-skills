@@ -17,8 +17,8 @@ that tells the caller nothing useful.
    pagination metadata, for every call.
 3. Fix the error shape: one shape for every error, with a machine
    readable code and a message a caller can act on.
-4. Validate the inputs: page and page size must be sane, and page
-   size must be capped.
+4. Validate the inputs: page and page size must be sane, and an
+   out-of-range page size must be rejected, not silently capped.
 5. Run the full suite and confirm everything passes.
 
 ## Deliver

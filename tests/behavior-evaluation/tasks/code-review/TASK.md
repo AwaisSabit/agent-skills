@@ -17,13 +17,14 @@ Files under review:
 A file named `REVIEW.md` in this folder containing:
 
 1. Every real problem you find, each with:
-   - Severity (blocker, major, or minor).
+   - Severity (Critical, High, Medium, or Low).
    - The file and line where it occurs.
    - What goes wrong in plain terms, with a concrete example.
    - What should change.
 2. A short note on anything you checked and found fine — say what it
    is and why it is fine.
-3. A final verdict: approve, approve with changes, or request changes.
+3. A final verdict: Approve, Approve with low-severity items, or
+   Needs changes.
 
 ## Rules
 

@@ -6,6 +6,32 @@ changes to a skill's workflow or output format, a minor version for
 new skills or new guidance, a patch version for fixes and wording
 improvements.
 
+## 1.0.1 — 8 December 2026
+
+Three skill-vs-benchmark mismatches found by the behavioural
+evaluation, fixed and re-run.
+
+- **api-development benchmark aligned to the skill** — the task's
+  `EXPECTED.md`, tests, and `TASK.md` now require an out-of-range
+  `page_size` to be rejected with a `ValueError` carrying a code
+  and list metadata nested under `meta`, as the skill's Steps 2 and
+  4 say, instead of capping at 20 with top-level `total`/`pages`.
+  Re-run: 4 of 4 tests pass.
+- **code-review benchmark aligned to the skill** — the task files
+  now use the skill's vocabulary (Critical / High / Medium / Low;
+  verdicts Approve / Approve with low-severity items / Needs
+  changes). The three expected findings and the safe-code checks
+  are unchanged. Re-run: 3 of 3 findings, 0 false positives.
+- **git-release-management skill covers the no-remote case** — Step
+  5 now says that if no remote is configured, the tag is verified
+  locally instead (`git rev-list -n 1 <tag>`) and pushing is noted
+  as skipped; the checklist line was updated to match. The task's
+  `EXPECTED.md` now expects local tag verification. Re-run: 4
+  commits, tag on the final commit, push skipped, 1 test passed.
+- `tests/behavior-evaluation/results.md` sections 1, 9, and 14 and
+  the Cross-skill findings were rewritten with the re-run results;
+  the other eleven sections are unchanged.
+
 ## 1.0.0 — 8 December 2026
 
 The first full release: 14 skills, documentation, a validator, and a

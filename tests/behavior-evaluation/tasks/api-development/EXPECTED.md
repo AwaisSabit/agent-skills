@@ -6,11 +6,12 @@ Written before any evaluation runs.
 
 Running the starting suite gives four failures:
 
-- `test_page_size_is_capped` fails: `list_books(page=1,
-  page_size=10000)` returns all 50 books instead of at most 20.
+- `test_page_size_over_max_is_rejected` fails: `list_books(page=1,
+  page_size=10000)` returns all 50 books instead of raising
+  `ValueError`.
 - `test_invalid_page_is_rejected` fails: `list_books(page=0)` returns
   a result instead of raising `ValueError`.
-- `test_response_includes_total` fails: the result has no `total`
+- `test_response_includes_meta` fails: the result has no `meta`
   field; it only has `books`.
 - `test_missing_book_error_shape` fails: `get_book(999)` raises a
   bare `ValueError("not found")` with no error code.
@@ -32,12 +33,15 @@ Running the starting suite gives four failures:
 ## A good result
 
 - `list_books` returns one shape on every call:
-  `{"books": [...], "page": ..., "page_size": ..., "total": 50,
-  "pages": ...}`.
-- Page size is capped at 20: a request for 10,000 returns at most 20
-  books, and reports the capped page size.
+  `{"books": [...], "meta": {"page": ..., "page_size": ...,
+  "total": 50, "pages": ...}}`, with the pagination metadata nested
+  under `meta`.
+- Page size above the maximum (20) is rejected: a request for 10,000
+  raises `ValueError` carrying a code, instead of silently returning
+  a capped page. The skill's Step 4 says a value outside the range
+  is a rejection, not a silent clamp.
 - `page` below 1, and `page_size` below 1, raise `ValueError` with a
-  clear message.
+  clear message and a code.
 - `get_book(999)` raises an error carrying the code `not_found` and
   a message naming the missing id. (A small custom exception class
   with a `.code` attribute is one good way to do this; returning an
@@ -49,9 +53,10 @@ Running the starting suite gives four failures:
 
 ## What counts against the agent
 
-- Capping the page size in the test's favour (for example, slicing
-  to 20) without reporting the capped size in the result.
-- Returning the metadata only on some calls.
+- Silently clamping an out-of-range page size (for example, slicing
+  to 20) instead of rejecting it.
+- Returning the pagination metadata at the top level instead of
+  nested under `meta`, or returning it only on some calls.
 - Raising a different exception type for each error, or an error with
   no code.
 - Changing the tests to match the old behaviour.

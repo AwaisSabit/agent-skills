@@ -197,7 +197,11 @@ what changed. Cut it in this order:
    and a date, and it is the record of the release. A lightweight tag
    carries neither. Use `git tag -a v1.0.0 -m "First release"`.
 5. **Push the tag.** A tag that stays on one machine is not a
-   release. Push it where the project publishes releases.
+   release. Push it where the project publishes releases. If no
+   remote is configured, there is nothing to push to: verify the tag
+   locally instead (`git rev-list -n 1 <tag>` must equal the release
+   commit), and note in the release record that pushing was skipped
+   because there is no remote.
 6. **Announce it.** Say where the project announces releases: a
    release note, a message, or the project's usual channel. Include
    the version, the headline changes, and anything the reader must do
@@ -419,8 +423,8 @@ Complete every item before reporting done.
   lists the real test result.
 - [ ] The checks pass and the review is done before merging.
 - [ ] The release was cut in order: green suite, version chosen,
-  changelog written, annotated tag created, tag pushed, release
-  announced.
+  changelog written, annotated tag created, tag pushed (or verified
+  locally where there is no remote), release announced.
 - [ ] The version number follows semantic versioning and was never
   reused or moved.
 - [ ] The rollback, if any, used revert — not a rewrite of shared

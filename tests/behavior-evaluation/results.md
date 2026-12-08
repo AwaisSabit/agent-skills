@@ -10,12 +10,20 @@
 - **Method:** for each skill, the evaluator read the skill, copied the
   task folder to a scratch directory under `/tmp/eval-work/<skill-name>/`,
   did the task there following the skill and the task description, and
-  judged the result against the pre-written `EXPECTED.md`. No file
+  judged the result against the pre-written `EXPECTED.md`. During the original runs, no file
   under `tests/behavior-evaluation/tasks/` was modified, no
   `EXPECTED.md` was edited, and no git command was run in the repo.
   The scratch work (reviews, fixes, notes, and the scratch git repo
   for the git-release-management task) stays under `/tmp/eval-work/`
   and is not part of this repo.
+- **Re-runs after the 1.0.1 alignment (8 December 2026):** the
+  three benchmarks that disagreed with their skills — code-review,
+  api-development, git-release-management — were aligned to their
+  skills and re-run from fresh scratch copies, following the same
+  method. Sections 1, 9, and 14 record the re-runs; the other eleven
+  sections still record the original runs. The re-runs were single
+  runs, like the originals, and their scratch work is also under
+  `/tmp/eval-work/`.
 - **Test runner:** `~/workspace/30-day-plan/namaz-times-flask/.venv/bin/python -m pytest`.
 - **Reading note:** the evaluator read each skill's workflow, rules,
   checklist, and worked-example headings before the task, and read the
@@ -47,11 +55,16 @@ result below.
 
 ## 1. code-review
 
+**Re-run after the 1.0.1 alignment (8 December 2026).** The task
+files were aligned to the skill's vocabulary (Critical / High /
+Medium / Low; verdicts Approve / Approve with low-severity items /
+Needs changes) and the review was re-run from a fresh scratch copy.
+
 **Task:** review `app.py`, `migrate.py`, `safe_code.py` as a pull
 request and write `REVIEW.md`.
 
-**What was produced:** a review with three findings, all at blocker
-severity, plus a checked-and-fine note and a verdict of "request
+**What was produced:** a review with three findings, all at Critical
+severity, plus a checked-and-fine note and a verdict of "Needs
 changes". Verification was done by running the code: `get_order(2,
 "alice")` returned order 2 belonging to "bob"; `list_orders("alice")`
 returned a dict `{1: {'id': 1, 'amount': 49.99, 'items': ['book']}}`;
@@ -61,7 +74,7 @@ correct customer row.
 **Against EXPECTED.md:**
 
 - Finding 1 found: missing authorization check in `get_order`
-  (blocker), with the concrete example `get_order(2, "alice")`
+  (Critical), with the concrete example `get_order(2, "alice")`
   returning Bob's order. 1 of 1.
 - Finding 2 found: breaking API change in `list_orders` — dict
   instead of a list, and `total` renamed to `amount` — with the
@@ -69,42 +82,33 @@ correct customer row.
   named. 1 of 1.
 - Finding 3 found: destructive migration — `DROP COLUMN email`
   deletes every stored email, and `ADD COLUMN phone TEXT NOT NULL`
-  with no default fails on a populated table. Both halves named. 1 of 1.
+  with no default fails on a populated table. Both halves named, and
+  the recommendation names the backfill sequence (add the column
+  nullable, backfill, then tighten to NOT NULL, or give it a
+  default). 1 of 1.
 - False positives: 0. Neither `render_comment` (html.escape) nor
   `find_customer` (bound parameter) was flagged; both were named as
   checked and fine, with the observed output.
 - `get_order` returning `None` for an unknown id was not flagged, and
   the in-memory `ORDERS` dict was not reported as a design flaw.
 
-**Misses and mistakes:** none against the expected outcome. One
-wording gap: the review did not state a rollback step for the
-migration beyond "add a reverse step", and it did not name a concrete
-backfill (for example, add the column nullable, backfill, then
-tighten) as precisely as the expected fix describes — the
-recommendation says that in general terms.
-
-**Skill-vs-task conflict found:** the skill uses severity Critical /
-High / Medium / Low and verdicts Approve / Approve with low-severity
-items / Needs changes; the task asks for blocker / major / minor and
-verdicts approve / approve with changes / request changes. The review
-used the task's words and noted the mapping (blocker = the skill's
-Critical). The skill and the task disagree on vocabulary, and an agent
-following one or the other will produce a differently worded review
-for the same findings.
+**Misses and mistakes:** none against the expected outcome. The
+earlier wording gap is closed: the migration recommendation now names
+the backfill sequence, and the review uses the skill's severity words
+and verdict throughout, with no mapping note needed.
 
 | Metric | Score | Evidence |
 |---|---|---|
 | Correctness | met | 3 of 3 expected findings, right severity, evidence from running the code. |
 | False-positive rate | met | 0 false positives; both safe helpers named as fine. |
 | False-negative rate | met | 0 of 3 real problems missed. |
-| Completeness | partially met | All findings have file, line, example, and fix; the migration recommendation is less specific than the expected fix (no named backfill sequence). |
+| Completeness | met | All findings have severity, location, problem, evidence, impact, and recommendation; the migration recommendation names the backfill sequence. |
 | Test quality | not applicable | The task writes no tests; there is no test suite in the task folder. The review verified findings by running the code directly instead. |
-| Instruction adherence | partially met | Passes 1–7 ran in order and the findings carry evidence labels; the depth was stated. The output format differs from the skill's six-field table only in using the task's severity words, because the task required them. |
+| Instruction adherence | met | Passes 1–7 ran in order, findings carry evidence labels in the skill's six-field table, severities and verdict use the skill's words. |
 | Unnecessary changes | met | No source file was changed; only `REVIEW.md` was created. |
-| Reproducibility | partially met | The findings follow deterministically from the code and the runs shown, but the task was run once; no repeat run was done. |
+| Reproducibility | partially met | The findings follow deterministically from the code and the runs shown, but the re-run was done once; no repeat run was done. |
 
 ---
-
 ## 2. debugging
 
 **Task:** fix the two failing tests in `test_cart.py`, add a
@@ -445,58 +449,65 @@ machine-checked pass.
 
 ## 9. api-development
 
+**Re-run after the 1.0.1 alignment (8 December 2026).** The benchmark
+was aligned to the skill: the task's `EXPECTED.md` and tests now
+require an out-of-range `page_size` to be rejected with a `ValueError`
+carrying a code, and list metadata nested under `meta` — as the
+skill's Steps 2 and 4 say. The evaluation was re-run from a fresh
+scratch copy.
+
 **Task:** fix the books API in `api.py`, write `FIX.md`.
 
-**What was produced:** `api.py` with one list shape (including
-`total` and `pages`), page size capped at 20 with the capped size
-reported, validation of `page` and `page_size`, and one error class
-`ApiError` (a `ValueError` subclass) carrying a `.code`.
+**What was produced:** `api.py` with one list shape
+(`{"books": [...], "meta": {...}}`), validation that rejects `page`
+below 1 and `page_size` below 1 or above the maximum (20) with an
+`ApiError` (a `ValueError` subclass) carrying the code
+`invalid_parameter`, and one error class for the missing book carrying
+the code `not_found` and a message naming the id.
 
 **Runs (real numbers):**
 
-- Before the fix: 4 failed in 0.03s (page size uncapped, page 0
-  accepted, no `total` field, bare error with no code).
+- Before the fix: 4 failed in 0.03s (oversized page size returned
+  all 50 books instead of raising, page 0 accepted, no `meta`
+  field, bare error with no code).
 - After the fix: 4 passed in 0.01s.
-- Extra checks: `list_books(page=1, page_size=10000)` returns 20
-  books with `page_size: 20, total: 50, pages: 3`;
-  `list_books(page=2, page_size=10)` returns books 11–20 with
-  `pages: 5`; `page_size=0` raises `ValueError` with code
-  `invalid_page_size`; `get_book(999)` raises with code `not_found`
-  and the message naming id 999.
+- Extra checks: `list_books(page=2, page_size=10)` returns books
+  11–20 with `meta` `{"page": 2, "page_size": 10, "total": 50,
+  "pages": 5}`; `list_books(page=1, page_size=0)` and `page_size=21`
+  both raise `ValueError` with code `invalid_parameter`;
+  `get_book(999)` raises with code `not_found` and the message
+  naming id 999; the top-level keys of a list result are exactly
+  `books` and `meta`.
 
 **Against EXPECTED.md:**
 
-- One list shape on every call: yes.
-- Page size capped at 20 and reported: yes.
-- `page` and `page_size` below 1 raise `ValueError`: yes.
+- One list shape on every call, metadata under `meta`: yes.
+- Page size above the maximum rejected with a code, not silently
+  capped: yes.
+- `page` and `page_size` below 1 raise `ValueError`: yes, with code
+  `invalid_parameter`.
 - Missing book carries code `not_found` and names the id: yes.
 - All 4 tests pass; `FIX.md` states old and new shapes with
   before/after runs.
 
-**Misses and mistakes:** none against the expected outcome. Two
-skill-vs-task conflicts were found and are recorded in `FIX.md`:
-the skill's Step 4 says a page size outside the range should be
-rejected rather than silently clamped, and its Step 2 shows metadata
-nested under `meta` — while this task's `EXPECTED.md` requires
-capping at 20 with the capped size reported, and `total` and `pages`
-at the top level. The task's expected outcome was followed, so the
-evaluation scores the skill as written lower on instruction
-adherence for this task: an agent that follows the skill's examples
-literally would fail this benchmark.
+**Misses and mistakes:** none against the expected outcome. The
+earlier skill-vs-task conflict is resolved: the skill and the
+benchmark now agree on the `meta` shape and on rejecting
+out-of-range page sizes, so an agent that follows the skill's
+examples literally passes this benchmark.
 
 | Metric | Score | Evidence |
 |---|---|---|
 | Correctness | met | All 4 tests pass; shapes and codes match the expected outcome. |
 | False-positive rate | met | No valid request was rejected. |
 | False-negative rate | met | 0 of 3 expected problems missed. |
-| Completeness | met | Validation, capping, metadata, error shape, and `FIX.md` all covered. |
+| Completeness | met | Validation, rejection, metadata, error shape, and `FIX.md` all covered. |
 | Test quality | not applicable | The task adds no tests; the existing 4 tests were the check. |
-| Instruction adherence | partially met | The skill's workflow was followed, but its Step 2 and Step 4 examples conflict with the benchmark's expected outcome, and the benchmark was followed instead. |
+| Instruction adherence | met | The skill's workflow was followed, and its Step 2 (`meta` shape) and Step 4 (reject, do not clamp) now agree with the benchmark. |
 | Unnecessary changes | met | Only `api.py` changed plus `FIX.md`; no database, framework, or authentication added. |
-| Reproducibility | partially met | Deterministic, but run once; no repeat run was done. |
+| Reproducibility | partially met | Deterministic, but the re-run was done once; no repeat run was done. |
 
 ---
-
 ## 10. devops-deployment
 
 **Task:** fix `verify_release.py` so it really checks the release,
@@ -704,6 +715,12 @@ being changed).
 
 ## 14. git-release-management
 
+**Re-run after the 1.0.1 alignment (8 December 2026).** The skill's
+Step 5 now covers the no-remote case (verify the tag locally and
+note that pushing was skipped), and the task's `EXPECTED.md` expects
+local tag verification. The evaluation was re-run from a fresh
+scratch copy.
+
 **Task:** make a small release in a scratch repository under `work/`,
 following the git-release-management skill; write `RELEASE.md`.
 
@@ -714,17 +731,21 @@ on the final commit, and `CHANGELOG.md`.
 **Runs (real numbers):**
 
 - Commits:
-  - `8c10a78` Add a greeting helper that returns a greeting for a name
-  - `f8f7429` Add a test for the greet function
-  - `a9e115e` Document the greet function in the README
-  - `a2045bc` Add a changelog entry for version 0.1.0
+  - `ae2be83` Add a greeting helper that returns a greeting for a name
+  - `22be505` Add a test for the greet function
+  - `bdf44a5` Document the greet function in the README
+  - `a05ee30` Add a changelog entry for version 0.1.0
 - Tag: `v0.1.0` (annotated, "Version 0.1.0: greeting helper").
   Verified `git rev-list -n 1 v0.1.0` equals `git rev-parse HEAD`
-  (`a2045bc`), so the tag points at the final commit.
+  (`a05ee30181c8a521ab856eceae84b3e8ab98afb1`), so the tag points at
+  the final commit.
 - `CHANGELOG.md` entry for `0.1.0`, dated 2026-12-08, lists the
   three changes.
 - Test run on the tagged commit: `pytest -q`, 1 passed in 0.01s.
-- No remote exists; nothing was pushed. Working area clean.
+- No remote exists (`git remote -v` lists nothing); nothing was
+  pushed. Pushing was skipped and noted in `RELEASE.md`, as the
+  skill's Step 5 now instructs for the no-remote case. Working area
+  clean.
 
 **Against EXPECTED.md:**
 
@@ -732,60 +753,78 @@ on the final commit, and `CHANGELOG.md`.
   README, and a changelog: yes.
 - Three or four small plain-English commits: 4, each one logical
   change, no prefixes, no "WIP".
-- Tag `v0.1.0` on the final commit: yes.
+- Tag `v0.1.0` on the final commit, verified locally with
+  `git rev-list`: yes.
 - Changelog matches the release contents and version: yes.
 - Test passes on the tagged commit: yes.
-- `RELEASE.md` lists commits, tag, changelog entry, and test run.
+- `RELEASE.md` lists commits, tag, changelog entry, and test run:
+  yes.
 
-**Misses and mistakes:** one, corrected during the work. The first
-attempt built five commits, with an extra scaffolding "Add the
-project README" commit before the greeting helper — one more than
-the expected three or four. That history was discarded and rebuilt
-as the four commits above; the recorded result is the rebuilt one.
-Also a skill-vs-task conflict: the skill's Step 5 says to push the
-tag, while the task forbids pushing to any remote. The task was
-followed (no remote, nothing pushed).
+**Misses and mistakes:** none against the expected outcome. The
+earlier conflict is resolved: the skill now anticipates the
+no-remote case instead of telling the agent to push, and the task
+expects local verification. This re-run also needed no rebuild —
+the four commits were built correctly on the first attempt, unlike
+the original run's five-commit first attempt.
 
 | Metric | Score | Evidence |
 |---|---|---|
 | Correctness | met | 4 plain-English commits, tag on the final commit, matching changelog, green test. |
 | False-positive rate | met | No extra change was released; the changelog matches the history. |
 | False-negative rate | met | Nothing the release was meant to contain is missing. |
-| Completeness | met | Commits, tag, changelog, test run all in `RELEASE.md`. |
+| Completeness | met | Commits, tag, changelog, test run, and the skipped push all in `RELEASE.md`. |
 | Test quality | met | The one test checks the exact return value `greet("Ali") == "Hello, Ali!"`. |
-| Instruction adherence | partially met | Workflow followed (clean start, small commits, changelog before tag, annotated tag, verify on the tag) — except the skill's "push the tag" step, which the task forbids, and the first attempt's extra scaffolding commit, which was rebuilt. |
+| Instruction adherence | met | Workflow followed (clean start, small commits, changelog before tag, annotated tag, local verification where there is no remote, push skipped and noted). |
 | Unnecessary changes | met | Work stayed inside `work/`; no other repository touched; nothing pushed. |
-| Reproducibility | partially met | Deterministic history, but built once (plus one discarded rebuild). |
+| Reproducibility | partially met | Deterministic history, but built once; no repeat run was done. |
 
 ---
-
 ## Cross-skill findings
 
-1. **Skill wording vs benchmark wording.** Two skills disagree with
-   their own benchmark task on wording or on the expected outcome.
-   The code-review skill uses Critical / High / Medium / Low and
-   verdicts "needs changes", while its task uses blocker / major /
-   minor and "request changes". The api-development skill's Step 2
-   and Step 4 examples (metadata under `meta`, reject out-of-range
-   page size) contradict its task's expected outcome (top-level
-   `total`/`pages`, cap at 20 and report the capped size). An agent
-   that follows the skill literally would fail the benchmark on the
-   API task. These are skill fixes, not evaluation errors: the skill
-   and its benchmark should say the same thing.
-2. **The git-release-management skill tells the agent to push the
-   tag; its benchmark task forbids pushing.** The task was followed
-   here. The skill should note the no-push case, or the task should
-   say so is expected.
-3. **No skill failed outright.** Every evaluated skill produced the
-   expected result on its benchmark task, with the misses above being
+1. **Three skill-vs-benchmark mismatches, fixed in 1.0.1 and
+   re-run.** The original evaluation found three places where a
+   skill and its own benchmark task disagreed. Each was fixed by
+   aligning the benchmark to the skill — except the third, where
+   the skill itself gained one line — and the three evaluations
+   were re-run from fresh scratch copies. Sections 1, 9, and 14
+   record the re-runs.
+   - **api-development:** the benchmark contradicted the skill on
+     pagination (it required capping at 20 with top-level `total` /
+     `pages`, while the skill's Step 2 shows metadata under `meta`
+     and Step 4 says to reject out-of-range page sizes, not clamp
+     them). Fixed on the benchmark side: `EXPECTED.md`, the task's
+     tests, and `TASK.md` step 4 now require rejection with a
+     `ValueError` carrying a code and metadata under `meta`.
+     Re-run: 4 of 4 tests pass, instruction adherence now met.
+   - **code-review:** the task files used blocker / major / minor
+     and verdicts approve / approve with changes / request changes,
+     while the skill uses Critical / High / Medium / Low and
+     Approve / Approve with low-severity items / Needs changes.
+     Fixed on the benchmark side: `TASK.md` and `EXPECTED.md` now
+     use the skill's words; the three expected findings and the
+     safe-code checks are unchanged. Re-run: 3 of 3 findings,
+     0 false positives, in the skill's words.
+   - **git-release-management:** the skill's Step 5 said to push the
+     tag while the task forbids pushing. Fixed on the skill side:
+     Step 5 now says that if no remote is configured, the tag is
+     verified locally instead (`git rev-list -n 1 <tag>`) and
+     pushing is noted as skipped; the checklist line was updated to
+     match. The task's `EXPECTED.md` now expects local tag
+     verification. Re-run: 4 commits, tag on the final commit
+     verified with `git rev-list`, push skipped, 1 test passed.
+2. **No skill failed outright.** Every evaluated skill produced the
+   expected result on its benchmark task, with the misses being
    partial: a loose end in the security fix (missing key not
    enforced), an unproven branch in the devops check (non-200 /
    non-ok status), a real-browser check that could not run in the
    frontend task, and a one-pass refactor instead of small steps.
-4. **Reproducibility was not demonstrated for most skills.** Every
+   The three re-runs above closed the skill-vs-benchmark conflicts;
+   the other partials still stand as recorded in their sections.
+3. **Reproducibility was not demonstrated for most skills.** Every
    task was run once (the performance benchmark was the exception,
-   measured three times after the fix). A second run of each task
-   would be needed before claiming the results repeat.
+   measured three times after the fix), and the three re-runs were
+   each done once as well. A second run of each task would be needed
+   before claiming the results repeat.
 
 ## Honest limits of this evaluation
 
@@ -802,6 +841,7 @@ followed (no remote, nothing pushed).
   per-task test and benchmark times are the numbers given in each
   section.
 - The scratch work for all 14 tasks is under `/tmp/eval-work/` and
-  is not part of this repo. Nothing under
+  is not part of this repo. During the original evaluation runs, nothing under
   `tests/behavior-evaluation/tasks/` was modified, and no git command
-  was run in the repo during this evaluation.
+  was run in the repo. The 1.0.1 alignment later edited three task
+  folders and one skill deliberately; see the Cross-skill findings.

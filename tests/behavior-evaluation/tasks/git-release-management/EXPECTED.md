@@ -25,7 +25,9 @@ line documenting it. The release is version `0.1.0`.
   split across commits instead of landing in one big commit.
 - The tag `v0.1.0` exists and points at the final commit. The
   command `git tag` lists it, and `git log --oneline` shows the
-  history.
+  history. The tag is verified locally: `git rev-list -n 1 v0.1.0`
+  equals the final commit. Pushing is skipped, because the scratch
+  repository has no remote configured.
 - `CHANGELOG.md` has an entry for `0.1.0` with the release date and
   the three changes the release contains.
 - The test passes on the tagged commit.
