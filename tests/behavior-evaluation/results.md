@@ -41,15 +41,18 @@
 
 ## Skills evaluated and not evaluated
 
-Evaluated (14 of 14):
+Evaluated (14 of 19):
 
 - code-review, debugging, test-writing, security-audit, refactoring,
   frontend-development, backend-development, architecture-design,
   api-development, devops-deployment, performance-optimization,
   database-optimization, documentation, git-release-management.
 
-Not evaluated: none. Every skill in the repo was attempted and has a
-result below.
+Not evaluated: python-development, machine-learning, web-scraping,
+cli-development, saas-multi-tenancy. These five skills were added
+in version 1.2.0 (19 December 2026) and have no benchmark tasks
+yet, so no evaluation result is claimed for them. Every other
+skill in the repo was attempted and has a result below.
 
 ---
 

@@ -7,9 +7,12 @@ it follows a skill, against realistic tasks with known good outcomes.
 
 ## What this harness is
 
-For each of the 14 skills in this repository, there is at least one
+For 14 of the 19 skills in this repository, there is at least one
 benchmark task: a small, self-contained engineering job with a known
-good outcome. Each task folder holds the starting code in the state
+good outcome. The five newest skills (python-development,
+machine-learning, web-scraping, cli-development, saas-multi-tenancy)
+have no benchmark task yet and are recorded as not evaluated in
+`results.md`. Each task folder holds the starting code in the state
 the agent receives it, a task description, and the expected outcome,
 written before any evaluation runs so the judgement is not fitted to
 whatever the agent happened to produce.
@@ -124,9 +127,10 @@ the summary.
   there has not been evaluated, and must not be described as
   evaluated.
 - A skill with no benchmark task has not been behaviourally
-  evaluated. Every skill in this repository currently has at least
-  one task; if a new skill is added, add a task for it before
-  describing it as evaluated.
+  evaluated. Five skills currently have no task (python-development,
+  machine-learning, web-scraping, cli-development,
+  saas-multi-tenancy); add a task for a skill before describing it
+  as evaluated.
 
 ## Adding a task
 

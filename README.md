@@ -28,6 +28,11 @@ read the real output, and check its own claims before reporting them.
 | [database-optimization](skills/database-optimization/SKILL.md) | Improve data access and schemas: query shape, indexes, migrations, and connection use. |
 | [documentation](skills/documentation/SKILL.md) | Maintain useful technical documentation that matches the code it describes. |
 | [git-release-management](skills/git-release-management/SKILL.md) | Improve collaboration and releases: branching, code review, versioning, and release notes. |
+| [python-development](skills/python-development/SKILL.md) | Write idiomatic modern Python: project layout, typing and dataclasses, error handling, packaging, and everyday performance habits. |
+| [machine-learning](skills/machine-learning/SKILL.md) | Build and evaluate models honestly: framing, train/test discipline, leakage traps, baselines, and held-out metrics. |
+| [web-scraping](skills/web-scraping/SKILL.md) | Collect data from websites politely: permission and rate limits, parsing, checkpointing, deduplication, and verified fields. |
+| [cli-development](skills/cli-development/SKILL.md) | Build command-line tools that compose: argument design, exit codes, stdout and stderr discipline, and CLI testing. |
+| [saas-multi-tenancy](skills/saas-multi-tenancy/SKILL.md) | Design multi-tenant SaaS: tenant isolation, plan entitlements, scoped data access, onboarding, and audit logging. |
 
 ## Install
 

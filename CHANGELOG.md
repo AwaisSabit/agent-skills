@@ -6,6 +6,48 @@ changes to a skill's workflow or output format, a minor version for
 new skills or new guidance, a patch version for fixes and wording
 improvements.
 
+## 1.2.0 — 19 December 2026
+
+Five new skills, each independent in the same shape as the existing
+fourteen: its own SKILL.md, references/, examples/ with runnable
+files, and an executable validate.sh. The collection now holds 19
+skills.
+
+- **python-development** — idiomatic modern Python: project layout,
+  typing and dataclasses, error handling, packaging and virtual
+  environments, linting, everyday performance habits. Worked
+  example: order pricing with frozen dataclasses and Decimal money,
+  with unit tests.
+- **machine-learning** — honest model evaluation: framing,
+  train/test discipline, leakage traps, baselines first, metrics
+  that match error costs, fair model comparison. Worked examples:
+  a leaky feature scoring a perfect 1.000 while being unusable, and
+  a linear model beating a simple rule by only 0.2 lakh of MAE on
+  held-out data.
+- **web-scraping** — polite, permitted collection: robots.txt and
+  terms first, rate limits and backoff, parsing saved pages,
+  checkpointing, deduplication, and fields recorded as Unknown
+  rather than guessed. Worked example: extraction from saved
+  fixture pages with checkpoint resume and deduplication.
+- **cli-development** — the command-line contract: argument and
+  subcommand design, exit codes, stdout and stderr discipline,
+  configuration precedence, packaging entry points, testing CLIs.
+  Worked example: a CSV inspection tool with subcommands and
+  in-process contract tests.
+- **saas-multi-tenancy** — multi-tenant design with fully generic
+  examples: tenant isolation models, scoped data access, plan
+  entitlements enforced in the backend, onboarding lifecycle, audit
+  logging, isolation testing. Worked example: two generic tenants
+  in one store, cross-tenant access refused as "not found", plan
+  limits enforced and audited.
+- **README** skill table extended to all 19 skills.
+- **Validator** (`scripts/validate-skills.py`) passes all 19
+  skills, including running every skill's own validate.sh.
+- **Not yet behaviourally evaluated:** the five new skills have no
+  benchmark tasks yet, so they are recorded as not evaluated in
+  `tests/behavior-evaluation/results.md`. No evaluation results are
+  claimed for them.
+
 ## 1.1.0 — 9 December 2026
 
 Every skill restructured to be independent and self-contained, as
